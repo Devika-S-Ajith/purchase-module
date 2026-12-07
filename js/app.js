@@ -842,14 +842,15 @@
      ========================================================================= */
 
   function renderHeader(title, subtitle, extra = '') {
-    return `
-      <div class="row">
-        <div>
-          <h1>${esc(title)}</h1>
-          ${subtitle ? `<div class="sub">${subtitle}</div>` : ''}
-        </div>
-        ${extra}
-      </div>`;
+    const titleEl = document.getElementById('page-title');
+    const metaEl = document.getElementById('page-meta');
+    if (titleEl) titleEl.textContent = title;
+    if (metaEl) {
+      const meta = [subtitle, extra].filter(Boolean).join(' ');
+      metaEl.innerHTML = meta;
+      metaEl.hidden = !meta;
+    }
+    return '';
   }
 
   function renderWarehouse(receipt) {
@@ -1014,7 +1015,7 @@
 
     return `
       <div class="dashboard">
-        <div class="row dashboard-title"><h1>Purchasing dashboard</h1></div>
+        ${renderHeader('Purchasing dashboard')}
 
         <div class="grid home-kpis">
           <button class="card kp" data-action="open-open-orders">
@@ -2966,20 +2967,30 @@
       </section>`;
   }
 
-  function renderContainerSegmentedControl() {
+  function renderContainersToolbar() {
     const counts = containerViewCounts();
     const views = [
       ['plan', 'Plan'],
       ['water', 'In transit'],
       ['arrived', 'Arrived'],
     ];
+    const detailId = currentContainerDetailId();
+    const isPlan = state.containersView === 'plan';
+    const drafts = state.plannerContainers.filter((container) => containerIsEditable(container));
+
     return `
-      <div class="segmented-control" role="tablist" aria-label="Container views">
+      <div class="view-tabs" role="tablist" aria-label="Container views">
         ${views.map(([key, label]) => `
-          <button class="${state.containersView === key ? 'on' : ''}" data-action="container-view:${key}" role="tab" aria-selected="${state.containersView === key}">
-            ${esc(label)} <span class="seg-count">(${formatNumber(counts[key])})</span>
+          <button class="view-tab${state.containersView === key ? ' on' : ''}" data-action="container-view:${key}" role="tab" aria-selected="${state.containersView === key}">
+            <span>${esc(label)}</span>
+            <span class="view-tab-count">${formatNumber(counts[key])}</span>
           </button>`).join('')}
-      </div>`;
+      </div>
+      ${isPlan && !detailId ? `
+        <div class="tb-view-actions">
+          <button class="p s" data-action="open-add-container">+ Add container</button>
+          ${drafts.length ? `<button class="s" data-action="clear-plan" title="Removes draft and booked containers only. Shipped and arrived containers stay.">Clear drafts</button>` : ''}
+        </div>` : ''}`;
   }
 
   function renderPlannerAllocationRows(container, blockLabels, editable) {
@@ -3071,9 +3082,6 @@
           </div>
           <div class="container-actions">
             <button class="p s" data-action="save-plan-container:${attr(container.id)}" title="Save allocations, sailing date and port for this container.">Save planning</button>
-            <button class="s" data-action="open-container:${attr(container.id)}">Open</button>
-            ${statusKey === 'draft' ? `<button class="s" data-action="book-container:${attr(container.id)}"${hasBlocks ? '' : ' disabled'} title="Mark this container as booked. Items stay planned.">Mark booked</button>` : ''}
-            ${statusKey === 'draft' || statusKey === 'booked' ? `<button class="s" data-action="ship-container:${attr(container.id)}"${hasBlocks ? '' : ' disabled'} title="Move this container's planned items into In transit.">Mark as shipped</button>` : ''}
             ${statusKey === 'shipped' ? `<button class="s" data-action="arrive-container:${attr(container.id)}" title="Add this container's items to received balances in this session.">Mark arrived</button>` : ''}
             ${editable ? `<button class="s" data-action="remove-container:${attr(container.id)}" title="Remove this draft or booked container.">Remove</button>` : ''}
           </div>
@@ -3174,6 +3182,7 @@
     state.plannerActiveContainerId = activeContainer ? activeContainer.id : '';
     return `
       <div class="planner-selector-bar">
+        <span class="planner-switcher-label">Draft &amp; booked <b>${formatNumber(containers.length)}</b></span>
         <div class="planner-container-tabs" role="tablist" aria-label="Draft and booked containers">
           ${containers.map((container) => {
             const fill = container.capacity > 0 ? (plannerUsedCbm(container) / container.capacity) * 100 : 0;
@@ -3185,17 +3194,17 @@
                 data-action="select-plan-container:${attr(container.id)}"
                 role="tab"
                 aria-selected="${active ? 'true' : 'false'}"
-                title="${attr(`${container.name} · ${container.type} · ${status.label}`)}"
+                title="${attr(`${container.name} · ${container.type} · ${status.label} · ${formatNumber(containerUnits(container))} items · ${fill.toFixed(0)}% full`)}"
               >
-                <span class="planner-container-tab-name">${esc(container.name)}</span>
-                <span class="sub">${esc(container.type)} · ${esc(status.label)} · ${formatNumber(containerUnits(container))} items · ${fill.toFixed(0)}% full</span>
+                <span class="planner-container-tab-top">
+                  <span class="planner-container-tab-name">${esc(container.name)}</span>
+                  <span class="planner-container-tab-pct">${fill.toFixed(0)}%</span>
+                </span>
+                <span class="planner-container-tab-meta">${esc(container.type)} · ${esc(status.label)} · ${formatNumber(containerUnits(container))} items</span>
+                <span class="planner-container-tab-fill" aria-hidden="true"><i style="width:${Math.min(100, Math.max(0, fill))}%"></i></span>
               </button>`;
           }).join('')}
           ${containers.length ? '' : '<span class="planner-selector-empty">No draft or booked containers yet.</span>'}
-        </div>
-        <div class="planner-selector-actions">
-          <button class="p planner-add-container-btn" data-action="open-add-container">+ Add Container</button>
-          ${containers.length ? `<button class="s" data-action="clear-plan" title="Removes draft and booked containers only. Shipped and arrived containers stay.">Clear draft/booked</button>` : ''}
         </div>
       </div>
 
@@ -3204,7 +3213,6 @@
           <div class="planner-po-panel-head">
             <div>
               <h2>Not yet planned and At risk import lines (<span id="planner-lines-count">${formatNumber(items.length)}</span>)</h2>
-              <div class="sub">Open Import balance without an open receipt. Drag a block into the selected container.</div>
             </div>
             <input
               class="planner-po-search"
@@ -3484,7 +3492,6 @@
 
     return `
       ${renderHeader('Containers')}
-      ${renderContainerSegmentedControl()}
       <div class="containers-page${detailId ? ' has-detail' : ''}${planPage ? ' plan-page' : ''}">
         ${body}
       </div>
@@ -4451,6 +4458,13 @@
     syncGlobalFilters();
 
     main.innerHTML = VIEWS[viewKey]();
+
+    const viewbar = document.getElementById('tb-viewbar');
+    if (viewbar) {
+      const showViewbar = viewKey === 'containers';
+      viewbar.hidden = !showViewbar;
+      viewbar.innerHTML = showViewbar ? renderContainersToolbar() : '';
+    }
 
     if (viewKey === 'orders') {
       updateOrderTable();

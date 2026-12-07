@@ -13,15 +13,24 @@
 
     <div class="wrap">
       <div class="tb">
-        <label for="vendor-filter">
-          Vendor
-          <select id="vendor-filter"></select>
-        </label>
+        <div class="tb-heading">
+          <h1 id="page-title">Purchasing dashboard</h1>
+          <div class="sub" id="page-meta" hidden></div>
+        </div>
 
-        <label for="buyer-filter">
-          Buyer
-          <select id="buyer-filter"></select>
-        </label>
+        <div class="tb-filters">
+          <label for="vendor-filter">
+            Vendor
+            <select id="vendor-filter"></select>
+          </label>
+
+          <label for="buyer-filter">
+            Buyer
+            <select id="buyer-filter"></select>
+          </label>
+        </div>
+
+        <div class="tb-viewbar" id="tb-viewbar" hidden></div>
       </div>
 
       <!-- Active view is rendered by js/app.js -->
