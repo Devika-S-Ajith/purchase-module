@@ -13,21 +13,23 @@
 
     <div class="wrap">
       <div class="tb">
-        <div class="tb-heading">
-          <h1 id="page-title">Purchasing dashboard</h1>
-          <div class="sub" id="page-meta" hidden></div>
-        </div>
+        <div class="tb-heading-row">
+          <div class="tb-heading">
+            <h1 id="page-title">Purchasing dashboard</h1>
+            <div class="sub" id="page-meta" hidden></div>
+          </div>
+          <span class="tb-sep" aria-hidden="true">|</span>
+          <div class="tb-filters">
+            <label for="vendor-filter">
+              <span class="tb-filter-label">vendor</span>
+              <select id="vendor-filter"></select>
+            </label>
 
-        <div class="tb-filters">
-          <label for="vendor-filter">
-            Vendor
-            <select id="vendor-filter"></select>
-          </label>
-
-          <label for="buyer-filter">
-            Buyer
-            <select id="buyer-filter"></select>
-          </label>
+            <label for="buyer-filter">
+              <span class="tb-filter-label">buyer</span>
+              <select id="buyer-filter"></select>
+            </label>
+          </div>
         </div>
 
         <div class="tb-viewbar" id="tb-viewbar" hidden></div>

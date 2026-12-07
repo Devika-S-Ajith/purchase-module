@@ -281,6 +281,12 @@
       .replace(/'/g, '&#39;');
   }
 
+  const ICONS = {
+    save: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 0v5h8V3H7zm-1 9h10v7H6v-7zm2 2v3h6v-3H8z"/></svg>',
+    ship: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20 8h-3V4H3v11h2a3 3 0 0 0 6 0h4a3 3 0 0 0 6 0h1V12l-2-4zM8 18a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm10 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM17 9h2.2l1 2H17V9zM5 6h10v7H5V6z"/></svg>',
+    remove: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h2v9H6V9zm5 0h2v9h-2V9zm5 0h2v9h-2V9zM5 7h14l-1 14H6L5 7z"/></svg>',
+  };
+
   function attr(value) {
     return esc(value);
   }
@@ -415,6 +421,7 @@
     plannerLineQuery: '',
     plannerPendingAssignment: null,
     plannerAddContainerOpen: false,
+    poDetailOpen: '',
 
     simulatedReceipts: {},
     simulatedLineQty: {},
@@ -1764,7 +1771,7 @@
     persistDemoState();
     render();
     showToast(
-      `Cleared ${formatNumber(removedBlocks)} draft/booked block${removedBlocks === 1 ? '' : 's'}. ` +
+      `Cleared ${formatNumber(removedBlocks)} draft/booked allocation${removedBlocks === 1 ? '' : 's'}. ` +
       'Shipped and arrived containers were kept.'
     );
   }
@@ -1804,7 +1811,7 @@
       return;
     }
     if (!container.assignments.length) {
-      showToast('Add at least one block before booking this container.');
+      showToast('Add at least one allocation before booking this container.');
       return;
     }
     if (statusKey === 'booked') {
@@ -1835,7 +1842,7 @@
       return;
     }
     if (!container.assignments.length) {
-      showToast('Add at least one block before shipping this container.');
+      showToast('Add at least one allocation before shipping this container.');
       return;
     }
     if (!container.sailingDate) container.sailingDate = AS_OF;
@@ -1866,7 +1873,7 @@
       return;
     }
     if (!container.assignments.length) {
-      showToast('This container has no blocked items to receive.');
+      showToast('This container has no allocated items to receive.');
       return;
     }
     const units = containerUnits(container);
@@ -1989,7 +1996,7 @@
       const cbmLimited = capacityUnits != null && capacityUnits < carton;
       showToast(
         cbmLimited
-          ? `Not enough CBM left in ${container.id} for this block.`
+          ? `Not enough CBM left in ${container.id} for this allocation.`
           : `Quantity must be at least one full carton (${formatNumber(carton)} items).`
       );
       return false;
@@ -2030,26 +2037,25 @@
     state.plannerSelectedLineId = null;
     state.plannerPendingAssignment = null;
     render();
-    showToast(`${formatNumber(units)} items of ${line.itemId} planned into ${container.name || container.id} as block B${blockNumber}${cbm == null ? ' — CBM missing' : ''}.`);
+    showToast(`${formatNumber(units)} items of ${line.itemId} planned into ${container.name || container.id}${cbm == null ? ' — CBM missing' : ''}.`);
     return true;
   }
 
   function renderPlannerLine(item) {
     const { line, po, remaining } = item;
     const carton = line.boxQty > 0 ? line.boxQty : 1;
-    const cartons = Math.floor(remaining / carton);
-    const cbm = line.cbm > 0 && line.ordered > 0 ? line.cbm * (remaining / line.ordered) : null;
     const selected = Number(state.plannerSelectedLineId) === line.id;
+    const atRisk = poIsAtRisk(po, getPoSummary(po));
     const tags = [];
 
     if (line.cbm <= 0) tags.push(renderTag('bad', 'CBM missing', 'This line cannot be counted in the container fill.'));
     if (line.boxQty <= 0) tags.push(renderTag('wn', 'Box qty missing', 'Carton snapping falls back to one item.'));
-    if (line.boxQty > 0 && remaining < carton) tags.push(renderTag('wn', 'Final partial carton', 'The remaining balance is smaller than one carton; it can be planned as a partial block.'));
+    if (line.boxQty > 0 && remaining < carton) tags.push(renderTag('wn', 'Final partial carton', 'The remaining balance is smaller than one carton; it can still be planned as a partial quantity.'));
     if (line.isCheckData) tags.push(renderTag('bad', 'Check data'));
 
     return `
       <div
-        class="blk planner-line-card${selected ? ' sel' : ''}"
+        class="blk planner-line-card${selected ? ' sel' : ''} ${atRisk ? 'risk-at' : 'risk-plan'}"
         draggable="true"
         data-planner-line="${line.id}"
         data-po="${attr(po.po)}"
@@ -2059,25 +2065,15 @@
         <div class="planner-line-head">
           <div class="planner-line-field">
             <span class="planner-line-label">PO:</span>
-            <b class="mono">${esc(po.po || '—')}</b>
+            <button type="button" class="planner-po-link mono" data-action="open-po-detail:${attr(po.po || '')}" title="View PO details">${esc(po.po || '—')}</button>
           </div>
           <div class="planner-line-field">
-            <span class="planner-line-label">Vendor:</span>
-            <b class="mono">${esc(po.vendorId || '—')}</b>
+            <span class="planner-line-label">Item ID:</span>
+            <b class="mono">${esc(line.itemId || '—')}</b>
           </div>
         </div>
-        <div class="planner-line-field planner-line-item">
-          <span class="planner-line-label">Item ID:</span>
-          <b class="mono">${esc(line.itemId || '—')}</b>
-        </div>
-        <div class="planner-line-description">
-          <span class="planner-line-label">Description:</span>
-          <span>${esc(line.description || '—')}</span>
-        </div>
         <div class="planner-line-meta">
-          <span><span class="planner-line-label">Remaining quantity:</span> <b>${formatNumber(remaining)} items</b></span>
-          <span><span class="planner-line-label">Cartons:</span> <b>${formatNumber(cartons)}</b></span>
-          <span><span class="planner-line-label">CBM:</span> <b>${cbm == null ? 'Missing' : cbm.toFixed(2)}</b></span>
+          <span><span class="planner-line-label">Remaining:</span> <b>${formatNumber(remaining)} items</b></span>
         </div>
         ${tags.length ? `<div class="planner-line-tags">${tags.join(' ')}</div>` : ''}
       </div>`;
@@ -2093,8 +2089,6 @@
     if (!host) return;
     const items = filterPlannerItems(plannerItems());
     host.innerHTML = renderPlannerLineGroups(items);
-    const count = document.getElementById('planner-lines-count');
-    if (count) count.textContent = formatNumber(items.length);
     bindPlannerDragAndDrop();
   }
 
@@ -2693,7 +2687,7 @@
                   </tr>`).join('')}
               </tbody>
             </table>
-          </div>` : '<div class="sub">No blocks assigned to this container.</div>'}
+          </div>` : '<div class="sub">No allocations assigned to this container.</div>'}
         ${statusKey === 'booked' ? `
           <div class="card note container-confirm-note">
             <b>Shipped as planned</b> is the default: confirming does not change quantities. Use “Shipped differently” on a line only if the vendor shipped less.
@@ -2993,13 +2987,13 @@
         </div>` : ''}`;
   }
 
-  function renderPlannerAllocationRows(container, blockLabels, editable) {
+  function renderPlannerAllocationRows(container, editable) {
     if (!container.assignments.length) {
       return `
         <div class="planner-drop-empty">
           <div class="planner-drop-empty-mark" aria-hidden="true">+</div>
-          <b>Drag PO blocks here to assign them to this container.</b>
-          <span class="sub">You can also select a PO block on the left, then click this area.</span>
+          <b>Drag PO lines here to assign them to this container.</b>
+          <span class="sub">You can also select a PO line on the left, then click this area.</span>
         </div>`;
     }
 
@@ -3012,7 +3006,6 @@
             <th>ITEM</th>
             <th class="n">ALLOCATED</th>
             <th class="n">CBM</th>
-            <th>BLOCK</th>
             <th></th>
           </tr>
         </thead>
@@ -3020,7 +3013,6 @@
           ${container.assignments.map((assignment, index) => {
             const line = lineById.get(assignment.lineId);
             const po = line && line.poRef;
-            const block = blockLabels.get(`${container.id}:${index}`) || assignment.block || 'B1';
             const warnings = [];
             if (assignment.cbm == null) warnings.push(renderTag('wn', 'CBM missing', 'This allocation is excluded from the container fill calculation.'));
             if (!line || line.boxQty <= 0) warnings.push(renderTag('wn', 'Carton data missing', 'Carton snapping falls back to one item for this line.'));
@@ -3035,9 +3027,8 @@
                 </td>
                 <td class="n"><b>${formatNumber(assignment.units)}</b> items</td>
                 <td class="n">${assignment.cbm == null ? '<span class="late">Missing</span>' : formatCbm(assignment.cbm)}</td>
-                <td>${renderTag('', block)}</td>
                 <td class="n">
-                  ${editable ? `<button class="s" data-action="unassign:${attr(container.id)}:${assignment.lineId}:${index}" title="Remove this allocation and return the quantity to the available PO list.">Remove</button>` : ''}
+                  ${editable ? `<button class="s icon-btn danger-icon" data-action="unassign:${attr(container.id)}:${assignment.lineId}:${index}" title="Remove allocation" aria-label="Remove allocation">${ICONS.remove}</button>` : ''}
                 </td>
               </tr>`;
           }).join('')}
@@ -3045,7 +3036,7 @@
       </table>`;
   }
 
-  function renderPlannerContainerCard(container) {
+  function renderPlannerContainerCard(container, containers = []) {
     const used = plannerUsedCbm(container);
     const fill = container.capacity > 0 ? (used / container.capacity) * 100 : 0;
     const remainingCbm = Math.max(0, container.capacity - used);
@@ -3061,85 +3052,148 @@
     const hasBlocks = container.assignments.length > 0;
     const overCapacity = fill > 100;
     const locked = !editable || overCapacity;
-    const blockLabels = new Map();
-    const blockCounts = new Map();
-    state.plannerContainers.forEach((row) => {
-      row.assignments.forEach((assignment, index) => {
-        const number = (blockCounts.get(assignment.lineId) || 0) + 1;
-        blockCounts.set(assignment.lineId, number);
-        blockLabels.set(`${row.id}:${index}`, `B${number}`);
-      });
-    });
 
     return `
       <div class="card planner-container-card" data-container-card="${attr(container.id)}">
-        <div class="planner-selected-head">
-          <div class="planner-selected-title">
-            <h2>${esc(container.name)}</h2>
-            <span class="planner-selected-type">${esc(container.type)}</span>
-            ${renderTag(status.variant, status.label)}
-            ${container.name !== container.id ? `<span class="sub mono">${esc(container.id)}</span>` : ''}
+        ${containers.length ? `
+        <div class="planner-container-picker" aria-label="Draft and booked containers">
+          <span class="planner-container-picker-label">containers</span>
+          <button type="button" class="planner-pick-nav" data-action="scroll-plan-containers:left" aria-label="Scroll containers left" title="Scroll left">‹</button>
+          <div class="planner-container-picker-list" role="tablist">
+            ${containers.map((item) => {
+              const active = item.id === container.id;
+              const itemStatus = CONTAINER_STATUSES[containerStatusKey(item)];
+              return `
+                <button
+                  type="button"
+                  class="planner-pick${active ? ' on' : ''}"
+                  data-action="select-plan-container:${attr(item.id)}"
+                  role="tab"
+                  aria-selected="${active ? 'true' : 'false'}"
+                  title="${attr(`${item.name} · ${item.type} · ${itemStatus.label} · ${formatNumber(containerUnits(item))} items`)}"
+                >
+                  <span class="planner-pick-name">${esc(item.name)}</span>
+                </button>`;
+            }).join('')}
+          </div>
+          <button type="button" class="planner-pick-nav" data-action="scroll-plan-containers:right" aria-label="Scroll containers right" title="Scroll right">›</button>
+        </div>` : ''}
+        <div class="planner-selected-head planner-selected-head-compact">
+          <div class="planner-inline-stats">
+            <span class="planner-inline-stat"><span>Allocated</span><b>${formatNumber(units)} items</b></span>
+            <span class="planner-inline-stat"><span>Capacity</span><b>${formatNumber(container.capacity)} CBM</b></span>
+            <span class="planner-inline-stat"><span>Remaining</span><b class="${overCapacity ? 'late' : ''}">${formatCbm(remainingCbm)} CBM</b></span>
           </div>
           <div class="container-actions">
-            <button class="p s" data-action="save-plan-container:${attr(container.id)}" title="Save allocations, sailing date and port for this container.">Save planning</button>
-            ${statusKey === 'shipped' ? `<button class="s" data-action="arrive-container:${attr(container.id)}" title="Add this container's items to received balances in this session.">Mark arrived</button>` : ''}
-            ${editable ? `<button class="s" data-action="remove-container:${attr(container.id)}" title="Remove this draft or booked container.">Remove</button>` : ''}
-          </div>
-        </div>
-
-        <div class="planner-selected-summary">
-          <div class="planner-stat">
-            <span>Allocated</span>
-            <b>${formatNumber(units)} items</b>
-          </div>
-          <div class="planner-stat">
-            <span>Capacity</span>
-            <b>${formatNumber(container.capacity)} CBM</b>
-          </div>
-          <div class="planner-stat">
-            <span>Used CBM</span>
-            <b>${formatCbm(used)}</b>
-          </div>
-          <div class="planner-stat">
-            <span>Remaining CBM</span>
-            <b class="${overCapacity ? 'late' : ''}">${formatCbm(remainingCbm)}</b>
-          </div>
-          <div class="planner-meta">
-            <label>
-              <span class="field-label">Sailing date</span>
-              <input type="date" data-container-sailing="${attr(container.id)}" value="${attr(container.sailingDate || '')}">
-            </label>
-            <label>
-              <span class="field-label">Port</span>
-              <input type="text" data-container-port="${attr(container.id)}" value="${attr(container.port || '')}" placeholder="Port">
-            </label>
-          </div>
-        </div>
-
-        <div class="planner-capacity">
-          <div class="bar">
-            <i class="${overCapacity ? 'r' : ''}" style="width:${Math.min(100, Math.max(0, fill))}%"></i>
-          </div>
-          <div class="planner-capacity-meta">
-            <span class="sub">${fill.toFixed(1)}% full${overCapacity ? ' · OVER CAPACITY' : ''}</span>
-            <span class="planner-summary-tags">
-              ${missing ? renderTag('wn', `${missing} CBM-missing allocation${missing === 1 ? '' : 's'}`, 'The fill bar excludes allocations with missing CBM.') : ''}
-              ${missingCartons ? renderTag('wn', `${missingCartons} carton-missing allocation${missingCartons === 1 ? '' : 's'}`, 'Carton snapping falls back to one item for these lines.') : ''}
-              ${overCapacity ? renderTag('bad', 'Over capacity', 'Remove or reduce allocations before shipping.') : ''}
-            </span>
+            <button class="p s icon-btn" data-action="save-plan-container:${attr(container.id)}" title="Save planning" aria-label="Save planning">${ICONS.save}</button>
+            ${statusKey === 'draft' || statusKey === 'booked' ? `<button class="s icon-btn" data-action="ship-container:${attr(container.id)}"${hasBlocks ? '' : ' disabled'} title="Mark as shipped" aria-label="Mark as shipped">${ICONS.ship}</button>` : ''}
+            ${statusKey === 'shipped' ? `<button class="s icon-btn" data-action="arrive-container:${attr(container.id)}" title="Mark arrived" aria-label="Mark arrived">${ICONS.ship}</button>` : ''}
+            ${editable ? `<button class="s icon-btn danger-icon" data-action="remove-container:${attr(container.id)}" title="Remove container" aria-label="Remove container">${ICONS.remove}</button>` : ''}
           </div>
         </div>
 
         <div class="planner-allocation-head">
           <div>
             <b>Container allocation</b>
-            <span class="sub">${formatNumber(container.assignments.length)} block${container.assignments.length === 1 ? '' : 's'} assigned</span>
+            <span class="sub">${formatNumber(container.assignments.length)} allocation${container.assignments.length === 1 ? '' : 's'}</span>
           </div>
-          <span class="sub">${editable ? 'Drop a PO block anywhere in this area.' : 'This container is locked.'}</span>
+          <span class="sub">${editable ? 'Drop a PO line anywhere in this area.' : 'This container is locked.'}</span>
         </div>
 
         <div class="zone container-drop planner-drop-zone${locked ? ' lock' : ''}" data-planner-zone="${attr(container.id)}">
-          ${renderPlannerAllocationRows(container, blockLabels, editable)}
+          ${renderPlannerAllocationRows(container, editable)}
+        </div>
+      </div>`;
+  }
+
+  function renderPoDetailModal() {
+    const po = poById.get(state.poDetailOpen);
+    if (!po) return '';
+    const s = getPoSummary(po);
+
+    const plannerRows = [];
+    state.plannerContainers.forEach((container) => {
+      let units = 0;
+      container.assignments.forEach((assignment) => {
+        const line = lineById.get(assignment.lineId);
+        if (!line || line.po !== po.po) return;
+        units += Number(assignment.units) || 0;
+      });
+      if (units <= 0) return;
+      plannerRows.push({
+        label: container.name || container.id,
+        status: (CONTAINER_STATUSES[containerStatusKey(container)] || CONTAINER_STATUSES.draft).label,
+        port: container.port || '',
+        units,
+        source: 'Plan',
+      });
+    });
+
+    const receiptRowsForPo = receiptRows.filter((receipt) => receipt.matchPo === po.po);
+    const shipmentRows = receiptRowsForPo.map((receipt) => ({
+      label: normalizeTracking(receipt.tracking) || TRACKING_UNAVAILABLE,
+      status: getReceiptStatus(receipt),
+      port: receipt.etaDate || '',
+      units: null,
+      source: 'Shipment',
+    }));
+
+    const containerRows = plannerRows.concat(shipmentRows);
+
+    const lines = po.lines.map((line) => {
+      const remaining = Math.max(0, line.ordered - line.received);
+      return `
+        <tr>
+          <td class="mono">${esc(line.itemId || '—')}</td>
+          <td>${esc(line.description || '—')}</td>
+          <td class="n">${formatNumber(line.ordered)}</td>
+          <td class="n">${formatNumber(line.received)}</td>
+          <td class="n">${formatNumber(remaining)}</td>
+        </tr>`;
+    }).join('');
+
+    const containerTable = containerRows.length ? containerRows.map((row) => `
+      <tr>
+        <td class="mono">${esc(row.label)}</td>
+        <td>${esc(row.status || '—')}</td>
+        <td>${esc(row.source)}</td>
+        <td>${esc(row.port || '—')}</td>
+        <td class="n">${row.units == null ? '—' : `${formatNumber(row.units)} items`}</td>
+      </tr>`).join('') : '<tr><td colspan="5" class="sub">No containers</td></tr>';
+
+    return `
+      <div class="modal-backdrop" data-action="close-po-detail">
+        <div class="modal-card po-detail-modal" role="dialog" aria-modal="true" aria-labelledby="po-detail-title">
+          <div class="modal-head">
+            <div>
+              <h2 id="po-detail-title">PO ${esc(po.po)}</h2>
+              <div class="sub">${esc(po.vendorId || '—')} · ${esc(po.segment || '—')} · ${esc(s.status || '—')}</div>
+            </div>
+            <button type="button" class="modal-close" data-action="close-po-detail" aria-label="Close">×</button>
+          </div>
+          <div class="po-detail-stats">
+            <span><span class="planner-line-label">Ordered</span> <b>${formatNumber(s.ordered)}</b></span>
+            <span><span class="planner-line-label">Received</span> <b>${formatNumber(s.received)}</b></span>
+            <span><span class="planner-line-label">Remaining</span> <b>${formatNumber(s.balance)}</b></span>
+          </div>
+          <div class="po-detail-section">
+            <b>Items</b>
+            <div class="sc">
+              <table class="compact-table">
+                <thead><tr><th>Item</th><th>Description</th><th class="n">Ordered</th><th class="n">Received</th><th class="n">Remaining</th></tr></thead>
+                <tbody>${lines}</tbody>
+              </table>
+            </div>
+          </div>
+          <div class="po-detail-section">
+            <b>Containers</b>
+            <div class="sc">
+              <table class="compact-table">
+                <thead><tr><th>Container</th><th>Status</th><th>Source</th><th>Port / ETA</th><th class="n">Planned</th></tr></thead>
+                <tbody>${containerTable}</tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>`;
   }
@@ -3181,39 +3235,9 @@
       || null;
     state.plannerActiveContainerId = activeContainer ? activeContainer.id : '';
     return `
-      <div class="planner-selector-bar">
-        <span class="planner-switcher-label">Draft &amp; booked <b>${formatNumber(containers.length)}</b></span>
-        <div class="planner-container-tabs" role="tablist" aria-label="Draft and booked containers">
-          ${containers.map((container) => {
-            const fill = container.capacity > 0 ? (plannerUsedCbm(container) / container.capacity) * 100 : 0;
-            const status = CONTAINER_STATUSES[containerStatusKey(container)];
-            const active = container.id === state.plannerActiveContainerId;
-            return `
-              <button
-                class="planner-container-tab${active ? ' on' : ''}"
-                data-action="select-plan-container:${attr(container.id)}"
-                role="tab"
-                aria-selected="${active ? 'true' : 'false'}"
-                title="${attr(`${container.name} · ${container.type} · ${status.label} · ${formatNumber(containerUnits(container))} items · ${fill.toFixed(0)}% full`)}"
-              >
-                <span class="planner-container-tab-top">
-                  <span class="planner-container-tab-name">${esc(container.name)}</span>
-                  <span class="planner-container-tab-pct">${fill.toFixed(0)}%</span>
-                </span>
-                <span class="planner-container-tab-meta">${esc(container.type)} · ${esc(status.label)} · ${formatNumber(containerUnits(container))} items</span>
-                <span class="planner-container-tab-fill" aria-hidden="true"><i style="width:${Math.min(100, Math.max(0, fill))}%"></i></span>
-              </button>`;
-          }).join('')}
-          ${containers.length ? '' : '<span class="planner-selector-empty">No draft or booked containers yet.</span>'}
-        </div>
-      </div>
-
       <div class="cols planner-cols">
         <div class="card planner-po-panel">
           <div class="planner-po-panel-head">
-            <div>
-              <h2>Not yet planned and At risk import lines (<span id="planner-lines-count">${formatNumber(items.length)}</span>)</h2>
-            </div>
             <input
               class="planner-po-search"
               type="search"
@@ -3231,7 +3255,7 @@
 
         <div class="ctns planner-canvas">
           ${activeContainer
-            ? renderPlannerContainerCard(activeContainer)
+            ? renderPlannerContainerCard(activeContainer, containers)
             : `<div class="card planner-container-empty">
                 <div>
                   <h2>Start a container plan</h2>
@@ -3243,13 +3267,19 @@
   }
 
   function revealActivePlannerContainerTab() {
-    const tab = document.querySelector('.planner-container-tab.on');
-    const tabs = tab && tab.closest('.planner-container-tabs');
+    const tab = document.querySelector('.planner-pick.on');
+    const tabs = tab && tab.closest('.planner-container-picker-list');
     if (!tab || !tabs) return;
-    const left = tab.offsetLeft;
-    const right = left + tab.offsetWidth;
-    if (left < tabs.scrollLeft) tabs.scrollLeft = left;
-    else if (right > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = right - tabs.clientWidth;
+    const tabsRect = tabs.getBoundingClientRect();
+    const tabRect = tab.getBoundingClientRect();
+    const left = tabRect.left - tabsRect.left + tabs.scrollLeft;
+    const right = left + tabRect.width;
+    const pad = 8;
+    if (left < tabs.scrollLeft + pad) {
+      tabs.scrollLeft = Math.max(0, left - pad);
+    } else if (right > tabs.scrollLeft + tabs.clientWidth - pad) {
+      tabs.scrollLeft = right - tabs.clientWidth + pad;
+    }
   }
 
   function realGroupMatchesStatus(group, status) {
@@ -3508,7 +3538,7 @@
       return;
     }
     if (!container.assignments.length) {
-      showToast('Add at least one block before confirming this shipment.');
+      showToast('Add at least one allocation before confirming this shipment.');
       return;
     }
     if (!container.sailingDate) container.sailingDate = AS_OF;
@@ -3747,7 +3777,7 @@
                 }).join('')}
               </tbody>
             </table>
-          </div>` : '<div class="sub">This PO has no container blocks yet.</div>'}
+          </div>` : '<div class="sub">This PO has no container allocations yet.</div>'}
       </div>`;
   }
 
@@ -4466,6 +4496,10 @@
       viewbar.innerHTML = showViewbar ? renderContainersToolbar() : '';
     }
 
+    if (state.poDetailOpen) {
+      main.insertAdjacentHTML('beforeend', renderPoDetailModal());
+    }
+
     if (viewKey === 'orders') {
       updateOrderTable();
       const portSelect = document.getElementById('order-port');
@@ -4735,6 +4769,25 @@
         render();
         break;
 
+      case 'open-po-detail':
+        state.poDetailOpen = args.join(':');
+        render();
+        break;
+
+      case 'close-po-detail':
+        state.poDetailOpen = '';
+        render();
+        break;
+
+      case 'scroll-plan-containers': {
+        const list = document.querySelector('.planner-container-picker-list');
+        if (list) {
+          const dir = args[0] === 'right' ? 1 : -1;
+          list.scrollBy({ left: dir * Math.max(160, list.clientWidth * 0.6), behavior: 'smooth' });
+        }
+        break;
+      }
+
       case 'save-plan-container':
         savePlannerPlanning(args[0]);
         break;
@@ -4842,6 +4895,7 @@
 
     const actionElement = event.target.closest('[data-action]');
     if (!actionElement) return;
+    if (actionElement.classList.contains('modal-backdrop') && event.target !== actionElement) return;
 
     const [action, ...args] = actionElement.dataset.action.split(':');
     handleAction(action, args);
@@ -4916,6 +4970,13 @@
   });
 
   document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && state.poDetailOpen) {
+      event.preventDefault();
+      state.poDetailOpen = '';
+      render();
+      return;
+    }
+
     if (event.key === 'Escape' && state.coverageModalOpen) {
       event.preventDefault();
       state.coverageModalOpen = false;
