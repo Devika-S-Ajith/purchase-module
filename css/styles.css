@@ -133,11 +133,11 @@ aside#nav {
 .brand-mark {
   height: var(--topbar-h);
   min-height: var(--topbar-h);
-  background: var(--brand);
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  padding: 0 20px;
+  padding: 0 12px;
   margin-bottom: 10px;
   text-decoration: none;
   position: relative;
@@ -151,12 +151,13 @@ aside#nav {
   border: 0;
   box-shadow: none;
   padding: 0;
+  object-fit: contain;
   transition: opacity 200ms ease, transform 200ms ease;
 }
-.brand-logo-full { width: 150px; height: 40px; }
+.brand-logo-full { height: 52px; width: auto; max-width: 190px; }
 .brand-logo-icon {
-  width: 36px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   position: absolute;
   left: 50%;
   top: 50%;

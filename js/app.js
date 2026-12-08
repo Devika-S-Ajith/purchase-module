@@ -4489,12 +4489,8 @@
 
     document.getElementById('nav').innerHTML = `
       <a class="brand-mark" href="#home" aria-label="Ariel">
-        <svg class="brand-logo brand-logo-full" viewBox="0 0 150 44" width="150" height="44" role="img" aria-label="Ariel" focusable="false">
-          <text x="0" y="34" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-weight="700" font-size="42" fill="#FFFFFF">Ariel</text>
-        </svg>
-        <svg class="brand-logo brand-logo-icon" viewBox="0 0 40 44" width="40" height="44" role="img" aria-label="Ariel" focusable="false">
-          <text x="20" y="34" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-weight="700" font-size="42" fill="#FFFFFF">A</text>
-        </svg>
+        <img class="brand-logo brand-logo-full" src="Ariel.png" alt="Ariel" width="150" height="40">
+        <img class="brand-logo brand-logo-icon" src="A.png" alt="Ariel" width="36" height="36">
       </a>
       <nav class="nav-groups" aria-label="Primary">
         ${groups}
