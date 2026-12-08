@@ -3573,3 +3573,18 @@ a { color: var(--brand); }
 }
 .followup-tab.on .followup-tab-count { background:#fff; color:var(--brand); }
 .followup-pager { margin-top: 10px; }
+
+
+/* Fix icon buttons after theme overrides */
+button.icon-btn, .s.icon-btn, .p.icon-btn {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+button.icon-btn .ico, .icon-btn .ico { width: 16px; height: 16px; display: block; }
