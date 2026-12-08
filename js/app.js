@@ -410,6 +410,8 @@
 
     reminders: [],
     followUpExpandedCategory: '',
+    followUpCategory: 'unplanned',
+    followUpPage: 1,
     followUpReminderDraft: null,
 
     vendorUpdates: [],
@@ -1052,12 +1054,12 @@
             <span class="sub">In transit</span>
             <span class="sub">${formatNumber(totals.arriving14)} arriving in 14 days</span>
           </button>
-          <button class="card kp${totals.atRiskPos > 0 ? ' hot' : ''}" data-action="containers-at-risk">
+          <button class="card kp${totals.atRiskPos > 0 ? ' hot' : ''}" data-action="followup-open:unplanned">
             <b>${formatNumber(totals.atRiskPos)}</b>
             <span class="sub">At risk</span>
             <span class="sub">PO that needs attention</span>
           </button>
-          <button class="card kp warn" data-action="containers-plan">
+          <button class="card kp warn" data-action="followup-open:notYetPlanned">
             <span class="kp-flag">Needs planning</span>
             <b>${formatNumber(totals.notYetPlannedPos)}</b>
             <span class="sub">Not yet planned</span>
@@ -4355,12 +4357,45 @@
       };
     });
 
-    const populated = categories.filter((category) => category.total > 0);
-    const emptyState = `
-      <div class="card followup-empty">
-        <h2>No follow-ups match the current filters</h2>
-        <div class="sub">Try changing the vendor or buyer filter in the toolbar.</div>
+    const activeKey = categories.some((category) => category.key === state.followUpCategory) ? state.followUpCategory : 'unplanned';
+    state.followUpCategory = activeKey;
+    const active = categories.find((category) => category.key === activeKey) || categories[0];
+    const pageSize = 25;
+    const totalPages = Math.max(1, Math.ceil(active.rows.length / pageSize));
+    if (state.followUpPage > totalPages) state.followUpPage = totalPages;
+    if (state.followUpPage < 1) state.followUpPage = 1;
+    const start = (state.followUpPage - 1) * pageSize;
+    const visibleRows = active.rows.slice(start, start + pageSize);
+
+    const tabs = `
+      <div class="followup-tabs" role="tablist" aria-label="Follow-up categories">
+        ${categories.map((category) => `
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${category.key === activeKey}"
+            class="followup-tab tone-${category.tone}${category.key === activeKey ? ' on' : ''}"
+            data-action="jump-followup:${attr(category.key)}">
+            <span class="followup-tab-label">${esc(category.shortTitle)}</span>
+            <span class="followup-tab-count">${formatNumber(category.total)}</span>
+          </button>`).join('')}
       </div>`;
+
+    const pagination = active.rows.length > pageSize ? `
+      <div class="order-pager followup-pager">
+        <div class="sub">Showing ${formatNumber(start + 1)}?${formatNumber(Math.min(start + pageSize, active.rows.length))} of ${formatNumber(active.rows.length)}</div>
+        <div class="pager-buttons">
+          <button class="s sm" data-action="followup-page:${state.followUpPage - 1}" ${state.followUpPage <= 1 ? 'disabled' : ''}>Previous</button>
+          <span class="sub">Page ${formatNumber(state.followUpPage)} / ${formatNumber(totalPages)}</span>
+          <button class="s sm" data-action="followup-page:${state.followUpPage + 1}" ${state.followUpPage >= totalPages ? 'disabled' : ''}>Next</button>
+        </div>
+      </div>` : '';
+
+    const content = active.rows.length
+      ? (active.key === 'unmatched'
+        ? renderFollowUpReceiptTable(visibleRows, active)
+        : renderFollowUpPoTable(visibleRows, active))
+      : `<div class="sub" style="padding:16px 0;">No ${esc(active.shortTitle.toLowerCase())} items match the current filters.</div>`;
 
     return `
       ${renderHeader(
@@ -4369,8 +4404,30 @@
         `<div class="sub">${SEGMENT_LABELS[state.segmentFilter] || 'All segments'}</div>`
       )}
 
-      ${renderFollowUpIndex(categories)}
-      ${populated.length ? populated.map((category) => renderFollowUpCategory(category)).join('') : emptyState}
+      <div class="card followup-tabs-card">
+        <div class="row" style="margin-bottom:12px;">
+          <div>
+            <h2>Follow-up categories</h2>
+            <div class="sub">Select a category. At risk is shown by default.</div>
+          </div>
+        </div>
+        ${tabs}
+      </div>
+
+      <section class="card followup-category tone-${active.tone}" id="followup-${attr(active.key)}" data-followup-category="${attr(active.key)}">
+        <div class="followup-category-head">
+          <div class="followup-category-title">
+            <h2>${esc(active.title)}</h2>
+            <span class="tag ${active.tone === 'neutral' ? '' : active.tone}">${formatNumber(active.total)} ${active.key === 'unmatched' ? `receipt${active.total === 1 ? '' : 's'}` : `PO${active.total === 1 ? '' : 's'}`}</span>
+            <span class="followup-category-meta">${formatNumber(active.vendorCount)} vendor${active.vendorCount === 1 ? '' : 's'}</span>
+          </div>
+          ${pagination}
+        </div>
+        <div class="followup-category-body">
+          ${content}
+        </div>
+      </section>
+
       ${renderReminderLog()}
       ${renderFollowUpReminderDialog()}`;
   }
@@ -5005,8 +5062,10 @@
         break;
 
       case 'followup-toggle-category': {
-        const categoryKey = args[0] || '';
-        state.followUpExpandedCategory = state.followUpExpandedCategory === categoryKey ? '' : categoryKey;
+        const categoryKey = args[0] || 'unplanned';
+        state.followUpCategory = categoryKey;
+        state.followUpPage = 1;
+        state.followUpExpandedCategory = '';
         const scrollY = window.scrollY;
         render();
         window.scrollTo({ top: scrollY });
@@ -5015,10 +5074,32 @@
 
       case 'jump-followup': {
         const categoryKey = args[0] || 'unplanned';
-        const section = document.getElementById(`followup-${categoryKey}`);
-        if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        state.followUpCategory = categoryKey;
+        state.followUpPage = 1;
+        state.followUpExpandedCategory = '';
+        const scrollY = window.scrollY;
+        render();
+        window.scrollTo({ top: scrollY });
         break;
       }
+
+      case 'followup-open': {
+        const categoryKey = args[0] || 'unplanned';
+        state.followUpCategory = categoryKey;
+        state.followUpPage = 1;
+        state.followUpExpandedCategory = '';
+        setView('followup');
+        break;
+      }
+
+      case 'followup-page':
+        state.followUpPage = Number(args[0]) || 1;
+        {
+          const scrollY = window.scrollY;
+          render();
+          window.scrollTo({ top: scrollY });
+        }
+        break;
 
       case 'clear-reminders':
         state.reminders = [];
