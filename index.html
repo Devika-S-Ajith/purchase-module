@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -7,37 +7,87 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <div class="app">
+  <div class="app" id="app">
     <!-- Navigation is rendered by js/app.js -->
     <aside id="nav"></aside>
 
     <div class="wrap">
       <div class="tb">
-        <div class="tb-heading-row">
-          <div class="tb-heading">
-            <h1 id="page-title">Purchasing dashboard</h1>
-            <div class="sub" id="page-meta" hidden></div>
-          </div>
-          <span class="tb-sep" aria-hidden="true">|</span>
-          <div class="tb-filters">
-            <label for="vendor-filter">
-              <span class="tb-filter-label">vendor</span>
-              <select id="vendor-filter"></select>
-            </label>
+        <button id="nav-toggle" class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
 
-            <label for="buyer-filter">
-              <span class="tb-filter-label">buyer</span>
-              <select id="buyer-filter"></select>
+        <div class="tb-title-wrap">
+          <h1 id="page-title" class="tb-title">Purchasing dashboard</h1>
+          <button id="page-meta-info" class="tb-info" type="button" aria-label="Page info" hidden>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <line x1="12" y1="10" x2="12" y2="16"></line>
+              <circle cx="12" cy="7" r=".75" fill="currentColor" stroke="none"></circle>
+            </svg>
+            <span id="page-meta-tip" class="tb-info-tip" role="tooltip"></span>
+          </button>
+          <span id="page-meta" class="sr-only" hidden></span>
+        </div>
+
+        <span class="tb-sep" aria-hidden="true"></span>
+
+        <div class="tb-filters" id="tb-filters">
+          <label class="tb-filter" for="vendor-filter">
+            <span class="tb-filter-prefix">Vendor</span>
+            <select id="vendor-filter"></select>
+          </label>
+          <label class="tb-filter" for="buyer-filter">
+            <span class="tb-filter-prefix">Buyer</span>
+            <select id="buyer-filter"></select>
+          </label>
+        </div>
+
+        <div class="tb-filters-compact" id="tb-filters-compact">
+          <button id="filters-toggle" class="s tb-filters-btn" type="button" aria-expanded="false" aria-controls="filters-popover">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="7" y1="12" x2="17" y2="12"></line><line x1="10" y1="18" x2="14" y2="18"></line></svg>
+            <span>Filters</span>
+            <span id="filters-count" class="tb-filters-count" hidden>0</span>
+          </button>
+          <div id="filters-popover" class="filters-popover" hidden>
+            <label class="tb-filter" for="vendor-filter-mirror">
+              <span class="tb-filter-prefix">Vendor</span>
+              <select id="vendor-filter-mirror" data-filter-mirror="vendor-filter"></select>
+            </label>
+            <label class="tb-filter" for="buyer-filter-mirror">
+              <span class="tb-filter-prefix">Buyer</span>
+              <select id="buyer-filter-mirror" data-filter-mirror="buyer-filter"></select>
             </label>
           </div>
         </div>
 
+        <div class="tb-spacer"></div>
+
+        <div class="user-chip" aria-label="Current user">
+          <span class="user-avatar" id="user-avatar" aria-hidden="true">AD</span>
+          <span class="user-meta">
+            <b id="user-name">Admin</b>
+            <small id="user-role">Super Admin</small>
+          </span>
+          <svg class="user-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </div>
+      </div>
+
+      <div class="page-head">
         <div class="tb-viewbar" id="tb-viewbar" hidden></div>
       </div>
 
       <!-- Active view is rendered by js/app.js -->
       <main id="main"></main>
     </div>
+
+    <div id="nav-backdrop" class="nav-backdrop" hidden></div>
   </div>
 
   <div id="toast" role="status" aria-live="polite"></div>

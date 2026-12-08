@@ -113,6 +113,15 @@ js/app.js                Decoding, derived model, views and interactions
 scripts/build_data.py    CSV → js/data.js generator
 ```
 
+## Theme
+
+- **Tokens:** All visual theme values are defined in one `:root` CSS variable block at the top of `css/styles.css`. Key layout/theme values: `--topbar-h: 64px` (shared by rail header and top bar), `--bg: #ECEEF2` (page background), `--card: #FFFFFF`, `--line: #E1E4EA`, `--muted: #5B6472`, plus brand/status/shadow/radius/chart tokens. Change those tokens to retheme the app.
+- **Top bar:** One row at `--topbar-h` (left to right): hamburger, page title, separator, Vendor/Buyer filters, spacer, user chip. Title updates on route change; the page subtitle is shown via the info icon tooltip next to the title. Filters stay as the same global Vendor/Buyer controls (same IDs/behavior) with compact in-control labels. Under 1100px filters move behind a ?Filters? button/popover; under 820px the bar shows hamburger, title (ellipsis), and avatar only.
+- **Sidebar:** The left rail is collapsible. On desktop it loads collapsed (60px, icon rail with tooltips) by default; the top-bar hamburger toggles it to expanded (240px, icon + label). The choice is persisted in `localStorage` under `ap.nav.collapsed` (`1` = collapsed, `0` = expanded). On narrow screens (under 820px) the rail becomes an overlay drawer with a dim backdrop and closes on backdrop click, Escape, or nav selection.
+- **Logo:** The rail header uses a transparent white logo on the red brand block (no inner box/background behind the logo). Expanded rail shows the ?Ariel? wordmark (inline SVG text, Georgia/Times serif italic, white) left-aligned; collapsed rail shows the ?A? monogram centered. Both swap by the same collapse state class (200ms transition, respects reduced motion) and link to Dashboard. The original PNG assets (`Ariel.png`, `A.png`) remain in the project but are not used by the rail header.
+- **User chip:** Rendered from `CURRENT_USER` constant near the top of `js/app.js` (`{ name: "Admin", role: "Super Admin", initials: "AD" }`). Visual only.
+
+
 ## Notes
 
 - No data is imported or invented: container capacities are assumptions (40HC 68 CBM, 40ST 58 CBM, 20GP 28 CBM). There is no packing-list import, file parser, OCR or document ingestion. Attachments keep metadata only.

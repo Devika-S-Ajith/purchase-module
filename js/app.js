@@ -22,6 +22,7 @@
 
   const HEALTH = DATA.health;
   const AS_OF = DATA.asOf;
+  const CURRENT_USER = { name: "Admin", role: "Super Admin", initials: "AD" };
   const TRACKING_UNAVAILABLE = 'Tracking number unavailable';
 
   const SEGMENT_LABELS = {
@@ -421,6 +422,7 @@
     plannerLineQuery: '',
     plannerPendingAssignment: null,
     plannerAddContainerOpen: false,
+    clearPlanConfirmOpen: false,
     poDetailOpen: '',
 
     simulatedReceipts: {},
@@ -848,15 +850,30 @@
      5. Shared render helpers
      ========================================================================= */
 
+  function closeFiltersPopover() {
+    const popover = document.getElementById('filters-popover');
+    const toggle = document.getElementById('filters-toggle');
+    if (popover) popover.hidden = true;
+    if (toggle) toggle.setAttribute('aria-expanded', 'false');
+  }
+
   function renderHeader(title, subtitle, extra = '') {
     const titleEl = document.getElementById('page-title');
     const metaEl = document.getElementById('page-meta');
+    const infoBtn = document.getElementById('page-meta-info');
+    const infoTip = document.getElementById('page-meta-tip');
     if (titleEl) titleEl.textContent = title;
+    const meta = [subtitle, extra].filter(Boolean).join(' ');
     if (metaEl) {
-      const meta = [subtitle, extra].filter(Boolean).join(' ');
-      metaEl.innerHTML = meta;
+      metaEl.textContent = meta;
       metaEl.hidden = !meta;
     }
+    if (infoBtn) {
+      infoBtn.hidden = !meta;
+      infoBtn.setAttribute('aria-label', meta ? `Page info: ${meta}` : 'Page info');
+      infoBtn.setAttribute('title', meta || '');
+    }
+    if (infoTip) infoTip.textContent = meta;
     return '';
   }
 
@@ -1035,7 +1052,7 @@
             <span class="sub">In transit</span>
             <span class="sub">${formatNumber(totals.arriving14)} arriving in 14 days</span>
           </button>
-          <button class="card kp${totals.atRiskPos > 0 ? ' hot' : ''}" data-action="go:followup">
+          <button class="card kp${totals.atRiskPos > 0 ? ' hot' : ''}" data-action="containers-at-risk">
             <b>${formatNumber(totals.atRiskPos)}</b>
             <span class="sub">At risk</span>
             <span class="sub">PO that needs attention</span>
@@ -1587,10 +1604,10 @@
     const items = [];
 
     poById.forEach((po) => {
-      // Plan any open Import balance that is not already covered by an open
-      // receipt. This deliberately includes partially received POs: their
-      // remainder is exactly the balance that gets forgotten.
-      if (po.segment !== 'import') return;
+      // Plan any open balance that is not already covered by an open receipt.
+      // This deliberately includes partially received POs: their remainder is
+      // exactly the balance that gets forgotten. Includes all segments so the
+      // plan list matches the dashboard's at-risk / not-yet-planned POs.
       if (poHasOpenReceipt(po)) return;
       if (!poMatchesGlobal(po)) return;
 
@@ -2081,7 +2098,7 @@
 
   function renderPlannerLineGroups(items) {
     return items.map(renderPlannerLine).join('')
-      || `<div class="sub">${state.plannerLineQuery ? 'No import lines match this search.' : 'No open Import balances without an open receipt in this filter.'}</div>`;
+      || `<div class="sub">${state.plannerLineQuery ? 'No PO lines match this search.' : 'No at-risk or not-yet-planned PO balances in this filter.'}</div>`;
   }
 
   function updatePlannerLines() {
@@ -3113,19 +3130,27 @@
 
     const plannerRows = [];
     state.plannerContainers.forEach((container) => {
-      let units = 0;
+      const itemMap = new Map();
       container.assignments.forEach((assignment) => {
         const line = lineById.get(assignment.lineId);
         if (!line || line.po !== po.po) return;
-        units += Number(assignment.units) || 0;
+        const key = line.itemId || line.id;
+        const prev = itemMap.get(key) || { itemId: line.itemId || '—', units: 0 };
+        prev.units += Number(assignment.units) || 0;
+        itemMap.set(key, prev);
       });
+      const items = Array.from(itemMap.values());
+      const units = items.reduce((sum, item) => sum + item.units, 0);
       if (units <= 0) return;
+      const statusKey = containerStatusKey(container);
+      const isShipped = statusKey === 'shipped' || statusKey === 'arrived';
       plannerRows.push({
         label: container.name || container.id,
-        status: (CONTAINER_STATUSES[containerStatusKey(container)] || CONTAINER_STATUSES.draft).label,
-        port: container.port || '',
+        status: (CONTAINER_STATUSES[statusKey] || CONTAINER_STATUSES.draft).label,
+        port: container.port || container.eta || '',
         units,
-        source: 'Plan',
+        source: isShipped ? 'Shipped' : 'Planned',
+        items: items.map((item) => `${item.itemId} (${formatNumber(item.units)})`).join(', '),
       });
     });
 
@@ -3135,7 +3160,8 @@
       status: getReceiptStatus(receipt),
       port: receipt.etaDate || '',
       units: null,
-      source: 'Shipment',
+      source: isReceiptReceived(receipt) ? 'Arrived (receipt)' : 'Shipped (receipt)',
+      items: 'Items not in export',
     }));
 
     const containerRows = plannerRows.concat(shipmentRows);
@@ -3157,9 +3183,10 @@
         <td class="mono">${esc(row.label)}</td>
         <td>${esc(row.status || '—')}</td>
         <td>${esc(row.source)}</td>
+        <td>${esc(row.items || '—')}</td>
         <td>${esc(row.port || '—')}</td>
         <td class="n">${row.units == null ? '—' : `${formatNumber(row.units)} items`}</td>
-      </tr>`).join('') : '<tr><td colspan="5" class="sub">No containers</td></tr>';
+      </tr>`).join('') : '<tr><td colspan="6" class="sub">No containers</td></tr>';
 
     return `
       <div class="modal-backdrop" data-action="close-po-detail">
@@ -3189,10 +3216,33 @@
             <b>Containers</b>
             <div class="sc">
               <table class="compact-table">
-                <thead><tr><th>Container</th><th>Status</th><th>Source</th><th>Port / ETA</th><th class="n">Planned</th></tr></thead>
+                <thead><tr><th>Container</th><th>Status</th><th>Planned / Shipped</th><th>Items</th><th>Port / ETA</th><th class="n">Qty</th></tr></thead>
                 <tbody>${containerTable}</tbody>
               </table>
             </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderClearPlanDialog() {
+    if (!state.clearPlanConfirmOpen) return '';
+    const drafts = state.plannerContainers.filter((container) => containerIsEditable(container));
+    const count = drafts.length;
+    const blockCount = drafts.reduce((sum, container) => sum + container.assignments.length, 0);
+    return `
+      <div class="modal-backdrop">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="clear-plan-title">
+          <div class="modal-head">
+            <div>
+              <h2 id="clear-plan-title">Clear draft containers?</h2>
+              <div class="sub">This will remove ${formatNumber(count)} draft/booked container${count === 1 ? '' : 's'} and ${formatNumber(blockCount)} allocation${blockCount === 1 ? '' : 's'}. Shipped and arrived containers will stay.</div>
+            </div>
+            <button type="button" class="modal-close" data-action="cancel-clear-plan" aria-label="Close">×</button>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="s" data-action="cancel-clear-plan">Cancel</button>
+            <button type="button" class="p" data-action="confirm-clear-plan">Clear drafts</button>
           </div>
         </div>
       </div>`;
@@ -3527,7 +3577,8 @@
       </div>
       ${detailMarkup}
       ${state.containersView === 'plan' ? renderPlannerAssignmentDialog() : ''}
-      ${state.containersView === 'plan' ? renderPlannerAddContainerDialog() : ''}`;
+      ${state.containersView === 'plan' ? renderPlannerAddContainerDialog() : ''}
+      ${state.containersView === 'plan' ? renderClearPlanDialog() : ''}`;
   }
 
   function confirmContainerShipping(containerId) {
@@ -4344,29 +4395,118 @@
     return followUpTotal(followUpBuckets());
   }
 
+  const NAV_COLLAPSE_KEY = 'ap.nav.collapsed';
+  function readNavCollapsed() {
+    try {
+      const raw = localStorage.getItem(NAV_COLLAPSE_KEY);
+      if (raw === '0') return false;
+      if (raw === '1') return true;
+    } catch (error) {
+      // Ignore storage access issues and use the default.
+    }
+    return true; // default collapsed on desktop
+  }
+  let navCollapsed = readNavCollapsed();
+  function isNarrowNav() {
+    return window.matchMedia('(max-width: 820px)').matches;
+  }
+  function applyNavState() {
+    const app = document.getElementById('app');
+    if (!app) return;
+    const narrow = isNarrowNav();
+    app.classList.toggle('nav-collapsed', navCollapsed && !narrow);
+    app.classList.toggle('nav-expanded', !navCollapsed && !narrow);
+    app.classList.toggle('nav-drawer', narrow);
+    const open = app.classList.contains('nav-open');
+    if (!narrow && open) app.classList.remove('nav-open');
+    const toggle = document.getElementById('nav-toggle');
+    if (toggle) toggle.setAttribute('aria-expanded', String(narrow ? app.classList.contains('nav-open') : !navCollapsed));
+    const backdrop = document.getElementById('nav-backdrop');
+    if (backdrop) backdrop.hidden = !(narrow && app.classList.contains('nav-open'));
+  }
+  function setNavCollapsed(value) {
+    navCollapsed = !!value;
+    try { localStorage.setItem(NAV_COLLAPSE_KEY, navCollapsed ? '1' : '0'); } catch (error) {
+      // Ignore persistence failures.
+    }
+    applyNavState();
+  }
+  function openNavDrawer() {
+    const app = document.getElementById('app');
+    if (!app) return;
+    app.classList.add('nav-open');
+    applyNavState();
+  }
+  function closeNavDrawer() {
+    const app = document.getElementById('app');
+    if (!app) return;
+    app.classList.remove('nav-open');
+    applyNavState();
+  }
+  function toggleNav() {
+    if (isNarrowNav()) {
+      const app = document.getElementById('app');
+      if (app && app.classList.contains('nav-open')) closeNavDrawer();
+      else openNavDrawer();
+      return;
+    }
+    setNavCollapsed(!navCollapsed);
+  }
+
+  function navIcon(view) {
+    const icons = {
+      home: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2"></rect><rect x="14" y="3" width="7" height="7" rx="1.2"></rect><rect x="3" y="14" width="7" height="7" rx="1.2"></rect><rect x="14" y="14" width="7" height="7" rx="1.2"></rect></svg>',
+      followup: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a5 5 0 0 0-5 5v2.5l-1.5 2.5h13L17 10.5V8a5 5 0 0 0-5-5Z"></path><path d="M9 17a3 3 0 0 0 6 0"></path></svg>',
+      containers: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5-9 4.5-9-4.5Z"></path><path d="M3 7.5V16.5L12 21l9-4.5V7.5"></path><path d="M12 12v9"></path></svg>',
+      orders: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="2"></rect><path d="M9 2.5h6"></path><path d="M9 9h6"></path><path d="M9 13h6"></path><path d="M9 17h3"></path></svg>',
+      vendors: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-4.5h15L21 9"></path><path d="M3 9v9a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9"></path><path d="M9 19.5V13h6v6.5"></path></svg>',
+    };
+    return icons[view] || icons.home;
+  }
+
   function renderNavigation(currentView) {
     const followUpTotal = followUpCount();
     const groups = NAVIGATION.map(([heading, links]) => `
-      <h4>${esc(heading)}</h4>
-      ${links.map(([view, label]) => {
-        const badge = view === 'followup' && followUpTotal
-          ? `<span class="bd">${formatNumber(followUpTotal)}</span>`
-          : '';
-        return `<a href="#${view}" class="${view === currentView ? 'on' : ''}">${esc(label)}${badge}</a>`;
-      }).join('')}
+      <div class="nav-group">
+        <h4 class="nav-group-label">${esc(heading)}</h4>
+        ${links.map(([view, label]) => {
+          const isFollowup = view === 'followup';
+          const badge = isFollowup && followUpTotal
+            ? `<span class="bd" aria-label="${formatNumber(followUpTotal)} follow-ups">${followUpTotal > 99 ? '99+' : formatNumber(followUpTotal)}</span>`
+            : '';
+          return `
+            <a href="#${view}" class="nav-item${view === currentView ? ' on' : ''}" aria-label="${attr(label)}" data-tooltip="${attr(label)}"${view === currentView ? ' aria-current="page"' : ''}>
+              <span class="nav-icon-wrap">
+                ${navIcon(view)}
+                ${badge}
+              </span>
+              <span class="nav-label">${esc(label)}</span>
+              <span class="nav-tooltip" aria-hidden="true">${esc(label)}</span>
+            </a>`;
+        }).join('')}
+      </div>
     `).join('');
 
     document.getElementById('nav').innerHTML = `
-      <div class="brand">
-        <span>AP</span>
-        <div>
-          <b>Purchasing</b>
-          <small>Ariel · China imports</small>
-        </div>
-      </div>
-      ${groups}
+      <a class="brand-mark" href="#home" aria-label="Ariel">
+        <svg class="brand-logo brand-logo-full" viewBox="0 0 150 44" width="150" height="44" role="img" aria-label="Ariel" focusable="false">
+          <text x="0" y="34" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-weight="700" font-size="42" fill="#FFFFFF">Ariel</text>
+        </svg>
+        <svg class="brand-logo brand-logo-icon" viewBox="0 0 40 44" width="40" height="44" role="img" aria-label="Ariel" focusable="false">
+          <text x="20" y="34" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-weight="700" font-size="42" fill="#FFFFFF">A</text>
+        </svg>
+      </a>
+      <nav class="nav-groups" aria-label="Primary">
+        ${groups}
+      </nav>
       <div class="sp"></div>
-      <a class="dis">← Back to Ariel Analytics</a>`;
+      <a class="nav-item nav-back-link dis" href="#" aria-label="Back to Ariel Analytics" data-tooltip="Back to Ariel Analytics" tabindex="-1" aria-disabled="true">
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path><path d="M9 12h10"></path></svg>
+        </span>
+        <span class="nav-label">Back to Ariel Analytics</span>
+        <span class="nav-tooltip" aria-hidden="true">Back to Ariel Analytics</span>
+      </a>`;
   }
 
   const VIEWS = {
@@ -4465,6 +4605,16 @@
     const buyer = document.getElementById('buyer-filter');
     if (vendor) vendor.value = state.vendorFilter;
     if (buyer) buyer.value = state.buyerFilter;
+    const vendorMirror = document.getElementById('vendor-filter-mirror');
+    const buyerMirror = document.getElementById('buyer-filter-mirror');
+    if (vendorMirror) vendorMirror.value = state.vendorFilter;
+    if (buyerMirror) buyerMirror.value = state.buyerFilter;
+    const count = (state.vendorFilter ? 1 : 0) + (state.buyerFilter ? 1 : 0);
+    const badge = document.getElementById('filters-count');
+    if (badge) {
+      badge.textContent = String(count);
+      badge.hidden = count === 0;
+    }
   }
 
   function syncToolbarHeight() {
@@ -4588,6 +4738,13 @@
       case 'containers-plan':
         state.containersView = 'plan';
         state.containersPage = 1;
+        setView('containers');
+        break;
+
+      case 'containers-at-risk':
+        state.containersView = 'plan';
+        state.containersPage = 1;
+        state.plannerLineQuery = '';
         setView('containers');
         break;
 
@@ -4813,7 +4970,18 @@
         break;
 
       case 'clear-plan':
+        state.clearPlanConfirmOpen = true;
+        render();
+        break;
+
+      case 'confirm-clear-plan':
+        state.clearPlanConfirmOpen = false;
         clearPlanner();
+        break;
+
+      case 'cancel-clear-plan':
+        state.clearPlanConfirmOpen = false;
+        render();
         break;
 
       case 'confirm-planner-assignment':
@@ -5003,6 +5171,22 @@
       return;
     }
 
+    if (state.clearPlanConfirmOpen && event.key === 'Escape') {
+      event.preventDefault();
+      state.clearPlanConfirmOpen = false;
+      render();
+      return;
+    }
+
+    if (event.key === 'Escape' && isNarrowNav()) {
+      const app = document.getElementById('app');
+      if (app && app.classList.contains('nav-open')) {
+        event.preventDefault();
+        closeNavDrawer();
+        return;
+      }
+    }
+
     if (!state.plannerPendingAssignment) return;
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -5063,16 +5247,20 @@
 
     switch (event.target.id) {
       case 'vendor-filter':
+      case 'vendor-filter-mirror':
         state.vendorFilter = event.target.value;
         state.orderPage = 1;
         state.vendorPage = 1;
+        closeFiltersPopover();
         render();
         break;
 
       case 'buyer-filter':
+      case 'buyer-filter-mirror':
         state.buyerFilter = event.target.value;
         state.orderPage = 1;
         state.vendorPage = 1;
+        closeFiltersPopover();
         render();
         break;
 
@@ -5135,26 +5323,75 @@
     const buyers = Array.from(new Set(poRows.map((po) => displayPurchaser(po.purchaser)).filter(Boolean)))
       .sort((a, b) => a.localeCompare(b));
 
-    document.getElementById('vendor-filter').innerHTML =
-      '<option value="">All vendors</option>' +
+    const vendorHtml = '<option value="">All vendors</option>' +
       vendors.map((vendor) => `<option value="${attr(vendor)}"${state.vendorFilter === vendor ? ' selected' : ''}>${esc(vendor)}</option>`).join('');
-
-    document.getElementById('buyer-filter').innerHTML =
-      '<option value="">All buyers</option>' +
+    const buyerHtml = '<option value="">All buyers</option>' +
       buyers.map((buyer) => `<option value="${attr(buyer)}"${state.buyerFilter === buyer ? ' selected' : ''}>${esc(buyer)}</option>`).join('');
+
+    ['vendor-filter', 'vendor-filter-mirror'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = vendorHtml;
+    });
+    ['buyer-filter', 'buyer-filter-mirror'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = buyerHtml;
+    });
   }
 
   window.addEventListener('hashchange', () => {
     state.expandedOrders = new Set(state.expandedOrders);
+    closeNavDrawer();
     render();
   });
+
+  const navToggle = document.getElementById('nav-toggle');
+  if (navToggle) navToggle.addEventListener('click', toggleNav);
+  const navBackdrop = document.getElementById('nav-backdrop');
+  if (navBackdrop) navBackdrop.addEventListener('click', closeNavDrawer);
+  document.getElementById('nav').addEventListener('click', (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (link && isNarrowNav()) closeNavDrawer();
+  });
+
+  const filtersToggle = document.getElementById('filters-toggle');
+  const filtersPopover = document.getElementById('filters-popover');
+  function toggleFiltersPopover() {
+    if (!filtersPopover) return;
+    const willOpen = filtersPopover.hidden;
+    filtersPopover.hidden = !willOpen;
+    if (filtersToggle) filtersToggle.setAttribute('aria-expanded', String(willOpen));
+  }
+  if (filtersToggle) filtersToggle.addEventListener('click', (event) => {
+    event.stopPropagation();
+    toggleFiltersPopover();
+  });
+  document.addEventListener('click', (event) => {
+    if (!filtersPopover || filtersPopover.hidden) return;
+    if (filtersPopover.contains(event.target) || (filtersToggle && filtersToggle.contains(event.target))) return;
+    closeFiltersPopover();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeFiltersPopover();
+  });
+
+  // Render user chip from constant
+  const avatar = document.getElementById('user-avatar');
+  const userName = document.getElementById('user-name');
+  const userRole = document.getElementById('user-role');
+  if (avatar) avatar.textContent = CURRENT_USER.initials;
+  if (userName) userName.textContent = CURRENT_USER.name;
+  if (userRole) userRole.textContent = CURRENT_USER.role;
 
   state.vendorUpdates = loadVendorUpdates();
   loadDemoState();
   migrateLegacyVendorUpdates();
   syncPlannerAssigned();
   populateFilters();
+  applyNavState();
   syncToolbarHeight();
   render();
-  window.addEventListener('resize', syncToolbarHeight);
+  window.addEventListener('resize', () => {
+    applyNavState();
+    syncToolbarHeight();
+  });
 })();
