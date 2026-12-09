@@ -296,6 +296,13 @@
     return `<span class="tag ${variant}"${title ? ` title="${attr(title)}"` : ''}>${esc(label)}</span>`;
   }
 
+  function statusTagVariantForContainer(statusKey) {
+    if (statusKey === 'arrived') return 'ok';
+    if (statusKey === 'shipped') return 'info';
+    if (statusKey === 'booked') return 'wn';
+    return '';
+  }
+
   function tagVariantForStatus(status) {
     if (status === 'Received' || status === 'Fully received') return 'ok';
     if (status === 'Overdue' || status === 'Unshipped balance' || status === 'Invalid data') return 'bad';
@@ -425,6 +432,7 @@
     plannerAssigned: {},
     plannerLineQuery: '',
     plannerPendingAssignment: null,
+    plannerPendingMultiAssignment: null,
     plannerAddContainerOpen: false,
     clearPlanConfirmOpen: false,
     poDetailOpen: '',
@@ -1962,42 +1970,31 @@
       return requestPlanLine(ids[0], containerId);
     }
 
-    let plannedCount = 0;
-    let plannedUnits = 0;
-    const skipped = [];
-    ids.forEach((lineId) => {
+    // Multiple lines: ask for quantities in a table dialog.
+    const items = ids.map((lineId) => {
       const line = lineById.get(Number(lineId));
-      if (!line) return;
+      if (!line) return null;
       const remaining = plannerRemaining(line);
-      if (remaining <= 0) {
-        skipped.push(`${poLabel(line.poKey)} line`);
-        return;
-      }
-      const before = plannerRemaining(line);
-      const ok = planLine(lineId, containerId, remaining, { silent: true, skipRender: true });
-      const afterLine = lineById.get(Number(lineId));
-      const after = afterLine ? plannerRemaining(afterLine) : before;
-      if (ok && after < before) {
-        plannedCount += 1;
-        plannedUnits += (before - after);
-      } else {
-        skipped.push(`${poLabel(line.poKey)}`);
-      }
-    });
+      if (remaining <= 0) return null;
+      const carton = line.boxQty > 0 ? line.boxQty : 1;
+      return {
+        lineId: line.id,
+        qty: remaining,
+        remaining,
+        carton,
+      };
+    }).filter(Boolean);
 
-    state.plannerSelectedLineIds = [];
-    state.plannerSelectedLineId = null;
-    state.plannerActiveContainerId = container.id;
-    clearSummaryCache();
-    persistDemoState();
-    render();
-    if (plannedCount > 0) {
-      const msg = `Planned ${formatNumber(plannedUnits)} items across ${formatNumber(plannedCount)} line${plannedCount === 1 ? '' : 's'} into ${container.name}.`;
-      showToast(skipped.length ? `${msg} Some lines could not fit.` : msg);
-    } else {
-      showToast('No selected lines could be planned into this container (check remaining qty/space).');
+    if (!items.length) {
+      showToast('Selected lines are already fully planned or shipped.');
+      return false;
     }
-    return plannedCount > 0;
+
+    state.plannerActiveContainerId = container.id;
+    state.plannerPendingAssignment = null;
+    state.plannerPendingMultiAssignment = { containerId: container.id, items };
+    render();
+    return true;
   }
 
   function requestPlanLine(lineId, containerId) {
@@ -2177,20 +2174,25 @@
         data-vendor="${attr(po.vendorId || '')}"
         title="Click to select/unselect. Drag selected items into a container. If no container exists, you will be asked to create one."
       >
-        <div class="planner-line-head">
-          <div class="planner-line-field">
-            <span class="planner-line-label">PO:</span>
-            <button type="button" class="planner-po-link mono" data-action="open-po-detail:${attr(po.po || '')}" title="View PO details">${esc(po.po || '—')}</button>
-          </div>
-          <div class="planner-line-field">
-            <span class="planner-line-label">Item ID:</span>
-            <b class="mono">${esc(line.itemId || '—')}</b>
-          </div>
+        <div class="planner-line-select" aria-hidden="true">
+          <span class="planner-check${selected ? ' checked' : ''}">${selected ? '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 8 6.5 11.5 13 4.5"/></svg>' : ''}</span>
         </div>
-        <div class="planner-line-meta">
-          <span><span class="planner-line-label">Remaining:</span> <b>${formatNumber(remaining)} items</b></span>
+        <div class="planner-line-main">
+          <div class="planner-line-head">
+            <div class="planner-line-field">
+              <span class="planner-line-label">PO:</span>
+              <button type="button" class="planner-po-link mono" data-action="open-po-detail:${attr(po.po || '')}" title="View PO details">${esc(po.po || '-')}</button>
+            </div>
+            <div class="planner-line-field">
+              <span class="planner-line-label">Item ID:</span>
+              <b class="mono">${esc(line.itemId || '-')}</b>
+            </div>
+          </div>
+          <div class="planner-line-meta">
+            <span><span class="planner-line-label">Remaining:</span> <b>${formatNumber(remaining)} items</b></span>
+          </div>
+          ${tags.length ? `<div class="planner-line-tags">${tags.join(' ')}</div>` : ''}
         </div>
-        ${tags.length ? `<div class="planner-line-tags">${tags.join(' ')}</div>` : ''}
       </div>`;
   }
 
@@ -2205,6 +2207,130 @@
     const items = filterPlannerItems(plannerItems());
     host.innerHTML = renderPlannerLineGroups(items);
     bindPlannerDragAndDrop();
+  }
+
+  function renderPlannerMultiAssignmentDialog() {
+    const pending = state.plannerPendingMultiAssignment;
+    if (!pending) return '';
+    const container = state.plannerContainers.find((row) => row.id === pending.containerId);
+    if (!container) return '';
+    const items = (pending.items || []).map((item) => {
+      const line = lineById.get(Number(item.lineId));
+      if (!line) return null;
+      const po = poById.get(line.po) || line.poRef || null;
+      const remaining = plannerRemaining(line);
+      return { ...item, line, po, remaining, carton: line.boxQty > 0 ? line.boxQty : 1 };
+    }).filter((row) => row && row.remaining > 0);
+    if (!items.length) return '';
+
+    const rows = items.map((row, index) => `
+      <tr>
+        <td class="mono">${esc(row.po ? row.po.po : (row.line.po || '-'))}</td>
+        <td><span class="mono">${esc(row.line.itemId || '-')}</span><div class="sub">${esc(row.line.description || '')}</div></td>
+        <td class="n">${formatNumber(row.remaining)}</td>
+        <td class="n">${formatNumber(row.carton)}</td>
+        <td class="n">
+          <input
+            class="qty-input planner-multi-qty"
+            type="number"
+            min="0"
+            max="${row.remaining}"
+            step="1"
+            value="${Math.min(row.remaining, Number(row.qty) || row.remaining)}"
+            data-multi-assign-line="${row.line.id}"
+            aria-label="Quantity for ${attr(row.line.itemId || row.line.id)}"
+          >
+        </td>
+      </tr>`).join('');
+
+    return `
+      <div class="modal-backdrop">
+        <div class="modal-card planner-multi-assign-modal" role="dialog" aria-modal="true" aria-labelledby="planner-multi-assign-title">
+          <div class="modal-head">
+            <div>
+              <h2 id="planner-multi-assign-title">Add quantities to ${esc(container.name || container.id)}</h2>
+            </div>
+            <button type="button" class="modal-close" data-action="cancel-planner-multi-assignment" aria-label="Close">&times;</button>
+          </div>
+          <div class="sc">
+            <table class="compact-table planner-multi-assign-table">
+              <thead>
+                <tr>
+                  <th>PO</th>
+                  <th>Item</th>
+                  <th class="n">Available</th>
+                  <th class="n">Carton</th>
+                  <th class="n">Qty to add</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="s" data-action="cancel-planner-multi-assignment">Cancel</button>
+            <button type="button" class="p" data-action="confirm-planner-multi-assignment">Add to container</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function confirmPlannerMultiAssignment() {
+    const pending = state.plannerPendingMultiAssignment;
+    if (!pending) return;
+    const container = state.plannerContainers.find((row) => row.id === pending.containerId);
+    if (!container) {
+      state.plannerPendingMultiAssignment = null;
+      render();
+      return;
+    }
+    const inputs = Array.from(document.querySelectorAll('[data-multi-assign-line]'));
+    const qtyByLine = new Map();
+    inputs.forEach((input) => {
+      const lineId = Number(input.getAttribute('data-multi-assign-line'));
+      const qty = Number(input.value);
+      qtyByLine.set(lineId, Number.isFinite(qty) && qty > 0 ? qty : 0);
+    });
+
+    let plannedCount = 0;
+    let plannedUnits = 0;
+    const skipped = [];
+    (pending.items || []).forEach((item) => {
+      const lineId = Number(item.lineId);
+      const requested = qtyByLine.has(lineId) ? qtyByLine.get(lineId) : Number(item.qty) || 0;
+      if (!requested || requested <= 0) return;
+      const line = lineById.get(Number(lineId));
+      if (!line) return;
+      const before = plannerRemaining(line);
+      const ok = planLine(lineId, pending.containerId, requested, { silent: true, skipRender: true });
+      const afterLine = lineById.get(Number(lineId));
+      const after = afterLine ? plannerRemaining(afterLine) : before;
+      if (ok && after < before) {
+        plannedCount += 1;
+        plannedUnits += (before - after);
+      } else {
+        skipped.push(line.itemId || String(lineId));
+      }
+    });
+
+    state.plannerPendingMultiAssignment = null;
+    state.plannerSelectedLineIds = [];
+    state.plannerSelectedLineId = null;
+    state.plannerActiveContainerId = container.id;
+    clearSummaryCache();
+    persistDemoState();
+    render();
+    if (plannedCount > 0) {
+      const msg = `Planned ${formatNumber(plannedUnits)} items across ${formatNumber(plannedCount)} line${plannedCount === 1 ? '' : 's'} into ${container.name}.`;
+      showToast(skipped.length ? `${msg} Some lines could not be fully planned.` : msg);
+    } else {
+      showToast('No quantities were planned.');
+    }
+  }
+
+  function cancelPlannerMultiAssignment() {
+    if (!state.plannerPendingMultiAssignment) return;
+    state.plannerPendingMultiAssignment = null;
+    render();
   }
 
   function renderPlannerAssignmentDialog() {
@@ -3224,100 +3350,237 @@
   function renderPoDetailModal() {
     const po = poById.get(state.poDetailOpen);
     if (!po) return '';
-    const s = getPoSummary(po);
+    const summary = getPoSummary(po);
 
-    const plannerRows = [];
+    // Build per-item container allocations (planner containers only; assigned units)
+    const containersByItem = new Map();
     state.plannerContainers.forEach((container) => {
-      const itemMap = new Map();
       container.assignments.forEach((assignment) => {
         const line = lineById.get(assignment.lineId);
         if (!line || line.po !== po.po) return;
-        const key = line.itemId || line.id;
-        const prev = itemMap.get(key) || { itemId: line.itemId || '—', units: 0 };
-        prev.units += Number(assignment.units) || 0;
-        itemMap.set(key, prev);
-      });
-      const items = Array.from(itemMap.values());
-      const units = items.reduce((sum, item) => sum + item.units, 0);
-      if (units <= 0) return;
-      const statusKey = containerStatusKey(container);
-      const isShipped = statusKey === 'shipped' || statusKey === 'arrived';
-      plannerRows.push({
-        label: container.name || container.id,
-        status: (CONTAINER_STATUSES[statusKey] || CONTAINER_STATUSES.draft).label,
-        port: container.port || container.eta || '',
-        units,
-        source: isShipped ? 'Shipped' : 'Planned',
-        items: items.map((item) => `${item.itemId} (${formatNumber(item.units)})`).join(', '),
+        const key = line.itemId || String(line.id);
+        const arr = containersByItem.get(key) || [];
+        const statusKey = containerStatusKey(container);
+        arr.push({
+          label: container.name || container.id,
+          containerId: container.id,
+          statusKey,
+          status: (CONTAINER_STATUSES[statusKey] || CONTAINER_STATUSES.draft).label,
+          port: container.port || '',
+          eta: container.etaDate || container.eta || container.sailingDate || '',
+          units: Number(assignment.units) || 0,
+        });
+        containersByItem.set(key, arr);
       });
     });
 
-    const receiptRowsForPo = receiptRows.filter((receipt) => receipt.matchPo === po.po);
-    const shipmentRows = receiptRowsForPo.map((receipt) => ({
-      label: normalizeTracking(receipt.tracking) || TRACKING_UNAVAILABLE,
-      status: getReceiptStatus(receipt),
-      port: receipt.etaDate || '',
-      units: null,
-      source: isReceiptReceived(receipt) ? 'Arrived (receipt)' : 'Shipped (receipt)',
-      items: 'Items not in export',
-    }));
+    const lineRows = po.lines.map((line) => {
+      const ordered = Number(line.ordered) || 0;
+      const received = receivedUnitsForLine(line);
+      const inTransit = shippedUnitsForLine(line);
+      const planned = plannedUnitsForLine(line);
+      const remaining = Math.max(0, ordered - received);
+      const notYetPlanned = Math.max(0, remaining - planned - inTransit);
+      const key = line.itemId || String(line.id);
+      const itemContainers = containersByItem.get(key) || [];
 
-    const containerRows = plannerRows.concat(shipmentRows);
+      let statusLabel = 'Open';
+      let statusVariant = '';
+      if (remaining <= 0 && ordered > 0) {
+        statusLabel = 'Received';
+        statusVariant = 'ok';
+      } else if (inTransit > 0 && remaining > 0) {
+        statusLabel = 'In transit';
+        statusVariant = 'info';
+      } else if (poIsAtRisk(po, summary) && notYetPlanned > 0) {
+        statusLabel = 'At risk';
+        statusVariant = 'bad';
+      } else if (planned > 0 && remaining > 0) {
+        statusLabel = 'Planned';
+        statusVariant = 'wn';
+      } else if (remaining > 0) {
+        statusLabel = 'Not yet planned';
+        statusVariant = 'wn';
+      }
 
-    const lines = po.lines.map((line) => {
-      const remaining = Math.max(0, line.ordered - line.received);
-      return `
-        <tr>
-          <td class="mono">${esc(line.itemId || '—')}</td>
-          <td>${esc(line.description || '—')}</td>
-          <td class="n">${formatNumber(line.ordered)}</td>
-          <td class="n">${formatNumber(line.received)}</td>
-          <td class="n">${formatNumber(remaining)}</td>
+      return {
+        line,
+        key,
+        ordered,
+        received,
+        inTransit,
+        planned,
+        remaining,
+        notYetPlanned,
+        statusLabel,
+        statusVariant,
+        itemContainers,
+      };
+    });
+
+    const totals = lineRows.reduce((acc, row) => {
+      acc.ordered += row.ordered;
+      acc.received += row.received;
+      acc.inTransit += row.inTransit;
+      acc.planned += row.planned;
+      acc.remaining += row.remaining;
+      acc.notYetPlanned += row.notYetPlanned;
+      return acc;
+    }, { ordered: 0, received: 0, inTransit: 0, planned: 0, remaining: 0, notYetPlanned: 0 });
+
+    const showInTransit = totals.inTransit > 0;
+    const showPlanned = totals.planned > 0;
+    const atRisk = poIsAtRisk(po, summary);
+    const riskLabel = atRisk ? 'At risk' : 'Not yet planned';
+    const riskValue = totals.notYetPlanned;
+    const showRisk = riskValue > 0;
+
+    const summaryStats = [
+      totals.ordered > 0 ? { label: 'Ordered', value: totals.ordered } : null,
+      totals.received > 0 ? { label: 'Received', value: totals.received } : null,
+      showInTransit ? { label: 'In transit', value: totals.inTransit } : null,
+      showPlanned ? { label: 'Planned', value: totals.planned } : null,
+      showRisk ? { label: riskLabel, value: riskValue, tone: atRisk ? 'bad' : 'wn' } : null,
+    ].filter(Boolean);
+
+    const summaryStrip = summaryStats.length ? `
+            <div class="po-sum-strip">
+              ${summaryStats.map((stat) => `
+                <div class="po-sum-stat">
+                  <span class="po-sum-label">${esc(stat.label)}</span>
+                  <span class="po-sum-value${stat.tone === 'bad' ? ' bad' : stat.tone === 'wn' ? ' wn' : ''}">${formatNumber(stat.value)}</span>
+                </div>`).join('')}
+            </div>` : '';
+
+    // Nested columns visibility based on assigned containers only (all items)
+    const anyPort = lineRows.some((row) => row.itemContainers.some((c) => String(c.port || '').trim()));
+    const anyEta = lineRows.some((row) => row.itemContainers.some((c) => String(c.eta || '').trim()));
+    const showPortCol = anyPort;
+    const showEtaCol = anyEta;
+
+    const rowsHtml = lineRows.map((row, idx) => {
+      const line = row.line;
+      const searchText = `${line.itemId || ''} ${line.description || ''}`.toLowerCase();
+      const hasAssigned = row.itemContainers.length > 0;
+
+      const detailRows = row.itemContainers.map((alloc) => {
+        const etaText = alloc.eta ? formatDate(alloc.eta) : '?';
+        const relative = alloc.eta ? relativeEta(alloc.eta) : '';
+        const containerLink = alloc.containerId
+          ? `<button type="button" class="po-container-link" data-action="open-container:${attr(alloc.containerId)}">${esc(alloc.label)}</button>`
+          : `<span class="mono">${esc(alloc.label)}</span>`;
+        return `
+              <tr>
+                <td>${containerLink}</td>
+                <td>${renderTag(statusTagVariantForContainer(alloc.statusKey), alloc.status)}</td>
+                <td class="n num">${formatNumber(alloc.units)}</td>
+                ${showPortCol ? `<td>${esc(alloc.port || '?')}</td>` : ''}
+                ${showEtaCol ? `<td>${etaText}${relative ? `<div class="sub">${esc(relative)}</div>` : ''}</td>` : ''}
+              </tr>`;
+      }).join('');
+
+      const nestedCols = 3 + (showPortCol ? 1 : 0) + (showEtaCol ? 1 : 0);
+      const nestedHead = `
+            <tr>
+              <th>Container</th>
+              <th>Status</th>
+              <th class="n">Qty</th>
+              ${showPortCol ? '<th>Port</th>' : ''}
+              ${showEtaCol ? '<th>ETA / Sailing</th>' : ''}
+            </tr>`;
+
+      const nestedBody = hasAssigned ? `
+          <div class="po-nested-wrap">
+            <table class="po-nested-table">
+              <thead>${nestedHead}</thead>
+              <tbody>${detailRows}</tbody>
+            </table>
+          </div>` : '';
+
+      const itemCell = hasAssigned
+        ? `
+            <span class="po-row-chevron" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 3 10 8 5 13"/></svg>
+            </span>
+            <span class="po-item-id mono">${esc(line.itemId || '-')}</span>
+            <span class="po-item-desc" title="${attr(line.description || '')}">${esc(line.description || '-')}</span>`
+        : `
+            <span class="po-row-chevron po-row-chevron-empty" aria-hidden="true"></span>
+            <span class="po-item-id mono">${esc(line.itemId || '-')}</span>
+            <span class="po-item-desc" title="${attr(line.description || '')}">${esc(line.description || '-')}</span>`;
+
+      const itemRow = `
+        <tr class="po-item-row${idx >= 10 ? ' po-item-row-paged is-hidden-paged' : ''}${hasAssigned ? ' is-expandable' : ' is-static'}" data-po-row="${idx}" data-search="${attr(searchText)}" data-expandable="${hasAssigned ? '1' : '0'}"${hasAssigned ? ' tabindex="0" aria-expanded="false"' : ''}>
+          <td class="po-item-cell">${itemCell}</td>
+          <td class="n num">${formatNumber(row.ordered)}</td>
+          <td class="n num">${formatNumber(row.received)}</td>
+          <td class="n num">${formatNumber(row.remaining)}</td>
+          <td>${renderTag(row.statusVariant, row.statusLabel)}</td>
         </tr>`;
+
+      const detailRow = hasAssigned ? `
+        <tr class="po-detail-row${idx >= 10 ? ' is-hidden-paged' : ''}" id="po-line-detail-${idx}" data-detail-for="${idx}" hidden>
+          <td colspan="5">${nestedBody}</td>
+        </tr>` : '';
+
+      return itemRow + detailRow;
     }).join('');
 
-    const containerTable = containerRows.length ? containerRows.map((row) => `
-      <tr>
-        <td class="mono">${esc(row.label)}</td>
-        <td>${esc(row.status || '—')}</td>
-        <td>${esc(row.source)}</td>
-        <td>${esc(row.items || '—')}</td>
-        <td>${esc(row.port || '—')}</td>
-        <td class="n">${row.units == null ? '—' : `${formatNumber(row.units)} items`}</td>
-      </tr>`).join('') : '<tr><td colspan="6" class="sub">No containers</td></tr>';
+    const moreCount = Math.max(0, lineRows.length - 10);
+    const moreRow = moreCount > 0 ? `
+      <tr class="po-show-more-row" id="po-show-more-row">
+        <td colspan="5">
+          <button type="button" class="po-show-more-btn" id="po-show-more-btn" data-shown="10">Show 10 more of ${formatNumber(moreCount)} remaining</button>
+        </td>
+      </tr>` : '';
+
+    const showSearch = lineRows.length > 8;
+    const expandableCount = lineRows.filter((r) => r.itemContainers.length > 0).length;
+    const showExpandAll = expandableCount > 1;
+    const showToolbar = showSearch || showExpandAll;
+
+    const toolbar = showToolbar ? `
+            <div class="po-toolbar">
+              <div class="po-toolbar-left">
+                ${showSearch ? `
+                <label class="po-search-wrap">
+                  <input id="po-item-search" class="po-search-input" type="search" placeholder="Search item ID or description" aria-label="Search item ID or description">
+                </label>` : ''}
+                ${showExpandAll ? `<button type="button" class="s po-expand-all-btn" id="po-expand-all-btn" aria-expanded="false">Expand all</button>` : ''}
+              </div>
+            </div>` : '';
 
     return `
       <div class="modal-backdrop" data-action="close-po-detail">
         <div class="modal-card po-detail-modal" role="dialog" aria-modal="true" aria-labelledby="po-detail-title">
-          <div class="modal-head">
-            <div>
-              <h2 id="po-detail-title">PO ${esc(po.po)}</h2>
-              <div class="sub">${esc(po.vendorId || '—')} · ${esc(po.segment || '—')} · ${esc(s.status || '—')}</div>
+          <div class="po-modal-top">
+            <div class="po-detail-head">
+              <div class="po-detail-head-main">
+                <div class="po-detail-kicker">Purchase order</div>
+                <h2 id="po-detail-title" class="po-detail-title">PO ${esc(po.po)}</h2>
+              </div>
+              <button type="button" class="modal-close po-close-btn" data-action="close-po-detail" aria-label="Close">&times;</button>
             </div>
-            <button type="button" class="modal-close" data-action="close-po-detail" aria-label="Close">×</button>
+            ${summaryStrip}
+            ${toolbar}
           </div>
-          <div class="po-detail-stats">
-            <span><span class="planner-line-label">Ordered</span> <b>${formatNumber(s.ordered)}</b></span>
-            <span><span class="planner-line-label">Received</span> <b>${formatNumber(s.received)}</b></span>
-            <span><span class="planner-line-label">Remaining</span> <b>${formatNumber(s.balance)}</b></span>
-          </div>
-          <div class="po-detail-section">
-            <b>Items</b>
-            <div class="sc">
-              <table class="compact-table">
-                <thead><tr><th>Item</th><th>Description</th><th class="n">Ordered</th><th class="n">Received</th><th class="n">Remaining</th></tr></thead>
-                <tbody>${lines}</tbody>
-              </table>
-            </div>
-          </div>
-          <div class="po-detail-section">
-            <b>Containers</b>
-            <div class="sc">
-              <table class="compact-table">
-                <thead><tr><th>Container</th><th>Status</th><th>Planned / Shipped</th><th>Items</th><th>Port / ETA</th><th class="n">Qty</th></tr></thead>
-                <tbody>${containerTable}</tbody>
-              </table>
-            </div>
+
+          <div class="po-table-scroll">
+            <table class="compact-table po-items-table po-items-table-modern">
+              <thead>
+                <tr>
+                  <th class="po-col-item">Item<div class="po-th-sub">ID / description</div></th>
+                  <th class="n">Ordered<div class="po-th-sub">units</div></th>
+                  <th class="n">Received<div class="po-th-sub">units</div></th>
+                  <th class="n">Remaining<div class="po-th-sub">units</div></th>
+                  <th>Status<div class="po-th-sub">&nbsp;</div></th>
+                </tr>
+              </thead>
+              <tbody id="po-items-tbody">
+                ${rowsHtml}
+                ${moreRow}
+              </tbody>
+            </table>
           </div>
         </div>
       </div>`;
@@ -3677,6 +3940,7 @@
       </div>
       ${detailMarkup}
       ${state.containersView === 'plan' ? renderPlannerAssignmentDialog() : ''}
+      ${state.containersView === 'plan' ? renderPlannerMultiAssignmentDialog() : ''}
       ${state.containersView === 'plan' ? renderPlannerAddContainerDialog() : ''}
       ${state.containersView === 'plan' ? renderClearPlanDialog() : ''}`;
   }
@@ -4785,7 +5049,15 @@
     if (viewKey !== 'home') state.coverageModalOpen = false;
     if (!planWorkspace) state.plannerAddContainerOpen = false;
     document.body.classList.toggle('plan-workspace', planWorkspace);
-    renderNavigation(viewKey);
+    if (state._lastRenderedView !== viewKey || !document.getElementById('nav').children.length) {
+      renderNavigation(viewKey);
+    } else {
+      // keep nav but update active state cheaply
+      document.querySelectorAll('#nav .nav-item[data-view]').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-view') === viewKey);
+      });
+    }
+    state._lastRenderedView = viewKey;
     syncGlobalFilters();
 
     main.innerHTML = VIEWS[viewKey]();
@@ -4799,6 +5071,7 @@
 
     if (state.poDetailOpen) {
       main.insertAdjacentHTML('beforeend', renderPoDetailModal());
+      bindPoDetailModal();
     }
 
     if (viewKey === 'orders') {
@@ -4835,55 +5108,275 @@
      13. Interaction
      ========================================================================= */
 
-  function bindPlannerDragAndDrop() {
-    document.querySelectorAll('[data-planner-line]').forEach((element) => {
-      element.ondragstart = (event) => {
-        const lineId = Number(element.dataset.plannerLine);
-        const selected = new Set((state.plannerSelectedLineIds || []).map(Number));
-        // If dragging a selected line, drag the whole selection; otherwise drag just this line.
-        const ids = (selected.has(lineId) && selected.size > 0) ? Array.from(selected) : [lineId];
-        event.dataTransfer.setData('text/plain', JSON.stringify(ids));
-        event.dataTransfer.effectAllowed = 'move';
-      };
+  function syncPlannerSelectionUI() {
+    const selected = new Set((state.plannerSelectedLineIds || []).map(Number));
+    document.querySelectorAll('[data-planner-line]').forEach((el) => {
+      const id = Number(el.getAttribute('data-planner-line'));
+      const on = selected.has(id);
+      el.classList.toggle('sel', on);
+      const box = el.querySelector('.planner-check');
+      if (box) {
+        box.classList.toggle('checked', on);
+        box.innerHTML = on ? '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 8 6.5 11.5 13 4.5"/></svg>' : '';
+      }
+    });
+    const bar = document.querySelector('.planner-selection-bar');
+    if (bar) {
+      const count = selected.size;
+      if (count > 0) {
+        bar.innerHTML = `<span class="sub"><b>${formatNumber(count)}</b> item${count === 1 ? '' : 's'} selected</span><button type="button" class="s sm" data-action="clear-planner-selection">Clear selection</button>`;
+      } else {
+        bar.innerHTML = `<span class="sub">Tip: click to select multiple items, then drag to a container.</span>`;
+      }
+    }
+  }
+
+  let poDetailOpener = null;
+
+  function getPoModalFocusables(modal) {
+    return Array.from(modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+      .filter((el) => !el.disabled && el.offsetParent !== null);
+  }
+
+  function bindPoDetailModal() {
+    const modal = document.querySelector('.po-detail-modal');
+    if (!modal || modal.dataset.bound === '1') return;
+    modal.dataset.bound = '1';
+
+    const closeBtn = modal.querySelector('[data-action="close-po-detail"]');
+    const search = modal.querySelector('#po-item-search');
+    const expandAllBtn = modal.querySelector('#po-expand-all-btn');
+    const showMoreBtn = modal.querySelector('#po-show-more-btn');
+
+    const getItemRows = () => Array.from(modal.querySelectorAll('.po-item-row'));
+    const getExpandableRows = () => getItemRows().filter((row) => row.getAttribute('data-expandable') === '1');
+    const getVisibleExpandableRows = () => getExpandableRows().filter((row) => !row.classList.contains('is-search-hidden') && !row.classList.contains('is-hidden-paged'));
+    const getDetailRow = (idx) => modal.querySelector(`#po-line-detail-${idx}`);
+
+    function setRowExpanded(row, expanded) {
+      if (row.getAttribute('data-expandable') !== '1') return;
+      const idx = row.getAttribute('data-po-row');
+      const detail = getDetailRow(idx);
+      row.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      row.classList.toggle('is-open', expanded);
+      if (detail) detail.toggleAttribute('hidden', !expanded);
+    }
+
+    function toggleRow(row) {
+      if (row.getAttribute('data-expandable') !== '1') return;
+      const expanded = row.getAttribute('aria-expanded') === 'true';
+      setRowExpanded(row, !expanded);
+      syncExpandAllLabel();
+    }
+
+    function syncExpandAllLabel() {
+      if (!expandAllBtn) return;
+      const rows = getVisibleExpandableRows();
+      const allOpen = rows.length > 0 && rows.every((row) => row.getAttribute('aria-expanded') === 'true');
+      expandAllBtn.textContent = allOpen ? 'Collapse all' : 'Expand all';
+      expandAllBtn.setAttribute('aria-expanded', allOpen ? 'true' : 'false');
+    }
+
+    if (expandAllBtn) {
+      expandAllBtn.addEventListener('click', () => {
+        const rows = getVisibleExpandableRows();
+        const allOpen = rows.length > 0 && rows.every((row) => row.getAttribute('aria-expanded') === 'true');
+        rows.forEach((row) => setRowExpanded(row, !allOpen));
+        syncExpandAllLabel();
+      });
+    }
+
+    if (search) {
+      let t = null;
+      search.addEventListener('input', () => {
+        clearTimeout(t);
+        t = setTimeout(() => {
+          const q = String(search.value || '').trim().toLowerCase();
+          const rows = getItemRows();
+          rows.forEach((row) => {
+            const hay = row.getAttribute('data-search') || '';
+            const match = !q || hay.includes(q);
+            row.classList.toggle('is-search-hidden', !match);
+            const idx = row.getAttribute('data-po-row');
+            const detail = getDetailRow(idx);
+            if (detail) detail.classList.toggle('is-search-hidden', !match);
+            if (!match) {
+              if (detail) { detail.toggleAttribute('hidden', true); detail.classList.remove('is-hidden-paged'); }
+              row.setAttribute('aria-expanded', 'false');
+              row.classList.remove('is-open');
+            } else if (q) {
+              row.classList.remove('is-hidden-paged');
+              if (detail) {
+                detail.classList.remove('is-hidden-paged');
+                const expanded = row.getAttribute('aria-expanded') === 'true';
+                detail.toggleAttribute('hidden', !expanded);
+              }
+            }
+          });
+
+          if (!q) {
+            const shown = showMoreBtn ? (Number(showMoreBtn.getAttribute('data-shown')) || 10) : rows.length;
+            rows.forEach((row, i) => {
+              const paged = i >= shown;
+              row.classList.toggle('is-hidden-paged', paged);
+              const idx = row.getAttribute('data-po-row');
+              const detail = getDetailRow(idx);
+              if (detail) {
+                detail.classList.toggle('is-hidden-paged', paged);
+                if (paged) { detail.toggleAttribute('hidden', true); row.setAttribute('aria-expanded', 'false'); row.classList.remove('is-open'); }
+              }
+            });
+          }
+
+          const showMoreRow = modal.querySelector('#po-show-more-row');
+          if (showMoreRow) showMoreRow.style.display = q ? 'none' : '';
+          syncExpandAllLabel();
+        }, 150);
+      });
+    }
+
+    if (showMoreBtn) {
+      showMoreBtn.addEventListener('click', () => {
+        const rows = getItemRows();
+        const shown = Number(showMoreBtn.getAttribute('data-shown')) || 10;
+        const next = Math.min(rows.length, shown + 10);
+        rows.forEach((row, i) => {
+          if (i < next) {
+            row.classList.remove('is-hidden-paged');
+            const detail = getDetailRow(row.getAttribute('data-po-row'));
+            if (detail) detail.classList.remove('is-hidden-paged');
+          }
+        });
+        showMoreBtn.setAttribute('data-shown', String(next));
+        const remaining = Math.max(0, rows.length - next);
+        if (remaining <= 0) {
+          const showMoreRow = modal.querySelector('#po-show-more-row');
+          if (showMoreRow) showMoreRow.remove();
+        } else {
+          const batch = Math.min(10, remaining);
+          showMoreBtn.textContent = `Show ${formatNumber(batch)} more of ${formatNumber(remaining)} remaining`;
+        }
+        syncExpandAllLabel();
+      });
+    }
+
+    modal.addEventListener('click', (event) => {
+      if (event.target.closest('[data-action]')) return;
+      const row = event.target.closest('.po-item-row');
+      if (!row || !modal.contains(row)) return;
+      toggleRow(row);
     });
 
-    document.querySelectorAll('[data-planner-zone]').forEach((zone) => {
-      zone.ondragover = (event) => {
+    modal.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
         event.preventDefault();
-        zone.classList.add('hot');
-      };
-      zone.ondragleave = () => {
-        zone.classList.remove('hot');
-      };
-      zone.ondrop = (event) => {
-        event.preventDefault();
-        zone.classList.remove('hot');
-        const containerId = zone.dataset.plannerZone;
-        const raw = event.dataTransfer.getData('text/plain');
-        let lineIds = [];
-        try {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) lineIds = parsed.map(Number).filter((n) => Number.isFinite(n));
-          else if (Number.isFinite(Number(parsed))) lineIds = [Number(parsed)];
-        } catch (_) {
-          const n = Number(raw);
-          if (Number.isFinite(n)) lineIds = [n];
+        const close = modal.querySelector('[data-action="close-po-detail"]');
+        if (close) close.click();
+        return;
+      }
+      if (event.key === 'Enter' || event.key === ' ') {
+        const row = event.target.closest('.po-item-row');
+        if (row && row.getAttribute('data-expandable') === '1' && !event.target.closest('button, a, input, select, textarea')) {
+          event.preventDefault();
+          toggleRow(row);
         }
-        if (!lineIds.length) return;
-
-        if (!containerId) {
-          // No container target (e.g. PO list zone). If there is no editable container, prompt to create one.
-          const editable = state.plannerContainers.filter((row) => containerIsEditable(row));
-          if (editable.length === 0) {
-            ensurePlannerContainerForLines(lineIds);
-          } else {
-            showToast('Drop the items onto a container to plan them.');
-          }
-          return;
+      }
+      if (event.key === 'Tab') {
+        const focusables = getPoModalFocusables(modal);
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault(); last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault(); first.focus();
         }
+      }
+    });
 
-        requestPlanLines(lineIds, containerId);
-      };
+    setTimeout(() => {
+      (closeBtn || getPoModalFocusables(modal)[0] || modal).focus?.();
+    }, 0);
+
+    syncExpandAllLabel();
+  }
+
+  let plannerDragReady = false;
+  function bindPlannerDragAndDrop() {
+    if (plannerDragReady) return;
+    plannerDragReady = true;
+    let dragLineIds = [];
+
+    document.addEventListener('dragstart', (event) => {
+      const lineEl = event.target.closest('[data-planner-line]');
+      if (!lineEl) return;
+      const lineId = Number(lineEl.dataset.plannerLine);
+      const selected = new Set((state.plannerSelectedLineIds || []).map(Number));
+      const ids = (selected.has(lineId) && selected.size > 0) ? Array.from(selected) : [lineId];
+      dragLineIds = ids;
+      event.dataTransfer.setData('text/plain', JSON.stringify(ids));
+      event.dataTransfer.effectAllowed = 'move';
+      lineEl.classList.add('dragging');
+      // mark selected cards as dragging too (visual hint)
+      ids.forEach((id) => {
+        const el = document.querySelector(`[data-planner-line="${CSS.escape(String(id))}"]`);
+        if (el) el.classList.add('dragging');
+      });
+    });
+
+    document.addEventListener('dragend', () => {
+      dragLineIds = [];
+      document.querySelectorAll('.planner-line-card.dragging').forEach((el) => el.classList.remove('dragging'));
+      document.querySelectorAll('[data-planner-zone].hot').forEach((el) => el.classList.remove('hot'));
+    });
+
+    document.addEventListener('dragover', (event) => {
+      const zone = event.target.closest('[data-planner-zone]');
+      if (!zone) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+      if (!zone.classList.contains('hot')) zone.classList.add('hot');
+    });
+
+    document.addEventListener('dragleave', (event) => {
+      const zone = event.target.closest('[data-planner-zone]');
+      if (!zone) return;
+      if (event.relatedTarget && zone.contains(event.relatedTarget)) return;
+      zone.classList.remove('hot');
+    });
+
+    document.addEventListener('drop', (event) => {
+      const zone = event.target.closest('[data-planner-zone]');
+      if (!zone) return;
+      event.preventDefault();
+      zone.classList.remove('hot');
+      const containerId = zone.dataset.plannerZone;
+      const raw = event.dataTransfer.getData('text/plain');
+      let lineIds = [];
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) lineIds = parsed.map(Number).filter((n) => Number.isFinite(n));
+        else if (Number.isFinite(Number(parsed))) lineIds = [Number(parsed)];
+      } catch (_) {
+        const n = Number(raw);
+        if (Number.isFinite(n)) lineIds = [n];
+      }
+      if (!lineIds.length) lineIds = dragLineIds.slice();
+      dragLineIds = [];
+      document.querySelectorAll('.planner-line-card.dragging').forEach((el) => el.classList.remove('dragging'));
+      if (!lineIds.length) return;
+
+      if (!containerId) {
+        const editable = state.plannerContainers.filter((row) => containerIsEditable(row));
+        if (editable.length === 0) {
+          ensurePlannerContainerForLines(lineIds);
+        } else {
+          showToast('Drop the items onto a container to plan them.');
+        }
+        return;
+      }
+
+      requestPlanLines(lineIds, containerId);
     });
   }
 
@@ -4970,6 +5463,7 @@
         break;
 
       case 'open-container':
+        state.poDetailOpen = '';
         openContainerDetail(args.join(':'));
         break;
 
@@ -5103,15 +5597,32 @@
         render();
         break;
 
-      case 'open-po-detail':
+      case 'open-po-detail': {
+        poDetailOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         state.poDetailOpen = args.join(':');
-        render();
+        const existing = document.querySelector('.modal-backdrop[data-action="close-po-detail"]');
+        if (existing) existing.remove();
+        const mainEl = document.querySelector('main');
+        if (mainEl) {
+          mainEl.insertAdjacentHTML('beforeend', renderPoDetailModal());
+          bindPoDetailModal();
+        }
         break;
+      }
 
-      case 'close-po-detail':
+      case 'close-po-detail': {
         state.poDetailOpen = '';
-        render();
+        const modal = document.querySelector('.modal-backdrop[data-action="close-po-detail"]');
+        if (modal) modal.remove();
+        if (poDetailOpener && typeof poDetailOpener.focus === 'function') {
+          const el = poDetailOpener;
+          poDetailOpener = null;
+          setTimeout(() => { try { el.focus(); } catch (_) {} }, 0);
+        } else {
+          poDetailOpener = null;
+        }
         break;
+      }
 
       case 'scroll-plan-containers': {
         const list = document.querySelector('.planner-container-picker-list');
@@ -5169,10 +5680,18 @@
         cancelPlannerAssignment();
         break;
 
+      case 'confirm-planner-multi-assignment':
+        confirmPlannerMultiAssignment();
+        break;
+
+      case 'cancel-planner-multi-assignment':
+        cancelPlannerMultiAssignment();
+        break;
+
       case 'clear-planner-selection':
         state.plannerSelectedLineIds = [];
         state.plannerSelectedLineId = null;
-        render();
+        syncPlannerSelectionUI();
         break;
 
       case 'remind': {
@@ -5250,6 +5769,20 @@
       return;
     }
 
+    const poLineToggle = event.target.closest('[data-toggle-po-line]');
+    if (poLineToggle) {
+      const idx = poLineToggle.getAttribute('data-toggle-po-line');
+      const detailRow = document.getElementById(`po-line-detail-${idx}`);
+      if (detailRow) {
+        const open = detailRow.hasAttribute('hidden') ? false : true;
+        detailRow.toggleAttribute('hidden', open);
+        poLineToggle.setAttribute('aria-expanded', String(!open));
+        const chev = poLineToggle.querySelector('.po-line-chevron');
+        if (chev) chev.textContent = open ? '?' : '?';
+      }
+      return;
+    }
+
     /* Container plan: select line(s), then tap a container (or drag). */
     const plannerLine = event.target.closest('[data-planner-line]');
     if (plannerLine && !event.target.closest('[data-action]') && !event.target.closest('input, select, textarea')) {
@@ -5259,7 +5792,7 @@
       if (selected.has(id)) selected.delete(id); else selected.add(id);
       state.plannerSelectedLineIds = Array.from(selected);
       state.plannerSelectedLineId = state.plannerSelectedLineIds.length ? state.plannerSelectedLineIds[state.plannerSelectedLineIds.length - 1] : null;
-      render();
+      syncPlannerSelectionUI();
       return;
     }
 
