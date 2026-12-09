@@ -3463,38 +3463,42 @@
       const searchText = `${line.itemId || ''} ${line.description || ''}`.toLowerCase();
       const hasAssigned = row.itemContainers.length > 0;
 
+      const gridTemplate = showPortCol
+        ? 'minmax(140px, 1.4fr) 110px 90px 120px minmax(160px, 1.2fr)'
+        : 'minmax(140px, 1.4fr) 110px 90px minmax(160px, 1.2fr)';
+
       const detailRows = row.itemContainers.map((alloc) => {
-        const etaText = alloc.eta ? formatDate(alloc.eta) : '?';
+        const etaText = alloc.eta ? formatDate(alloc.eta) : '\u2014';
         const relative = alloc.eta ? relativeEta(alloc.eta) : '';
+        const relativeClass = relative.toLowerCase().includes('late') ? ' is-late' : '';
         const containerLink = alloc.containerId
           ? `<button type="button" class="po-container-link" data-action="open-container:${attr(alloc.containerId)}">${esc(alloc.label)}</button>`
           : `<span class="mono">${esc(alloc.label)}</span>`;
         return `
-              <tr>
-                <td>${containerLink}</td>
-                <td>${renderTag(statusTagVariantForContainer(alloc.statusKey), alloc.status)}</td>
-                <td class="n num">${formatNumber(alloc.units)}</td>
-                ${showPortCol ? `<td>${esc(alloc.port || '?')}</td>` : ''}
-                ${showEtaCol ? `<td>${etaText}${relative ? `<div class="sub">${esc(relative)}</div>` : ''}</td>` : ''}
-              </tr>`;
+              <div class="po-nested-row" style="grid-template-columns:${gridTemplate};">
+                <div class="po-nested-cell">${containerLink}</div>
+                <div class="po-nested-cell">${renderTag(statusTagVariantForContainer(alloc.statusKey), alloc.status)}</div>
+                <div class="po-nested-cell n num">${formatNumber(alloc.units)}</div>
+                ${showPortCol ? `<div class="po-nested-cell">${esc(alloc.port || '\u2014')}</div>` : ''}
+                ${showEtaCol ? `<div class="po-nested-cell po-nested-eta"><span class="po-eta-date">${esc(etaText)}</span>${relative ? `<span class="po-eta-relative${relativeClass}">${esc(relative)}</span>` : ''}</div>` : ''}
+              </div>`;
       }).join('');
 
-      const nestedCols = 3 + (showPortCol ? 1 : 0) + (showEtaCol ? 1 : 0);
       const nestedHead = `
-            <tr>
-              <th>Container</th>
-              <th>Status</th>
-              <th class="n">Qty</th>
-              ${showPortCol ? '<th>Port</th>' : ''}
-              ${showEtaCol ? '<th>ETA / Sailing</th>' : ''}
-            </tr>`;
+            <div class="po-nested-row po-nested-head" style="grid-template-columns:${gridTemplate};">
+              <div class="po-nested-cell">Container</div>
+              <div class="po-nested-cell">Status</div>
+              <div class="po-nested-cell n">Qty</div>
+              ${showPortCol ? '<div class="po-nested-cell">Port</div>' : ''}
+              ${showEtaCol ? '<div class="po-nested-cell">ETA / Sailing</div>' : ''}
+            </div>`;
 
       const nestedBody = hasAssigned ? `
           <div class="po-nested-wrap">
-            <table class="po-nested-table">
-              <thead>${nestedHead}</thead>
-              <tbody>${detailRows}</tbody>
-            </table>
+            <div class="po-nested-table" role="table" aria-label="Container allocations">
+              ${nestedHead}
+              ${detailRows}
+            </div>
           </div>` : '';
 
       const itemCell = hasAssigned
@@ -3555,10 +3559,7 @@
         <div class="modal-card po-detail-modal" role="dialog" aria-modal="true" aria-labelledby="po-detail-title">
           <div class="po-modal-top">
             <div class="po-detail-head">
-              <div class="po-detail-head-main">
-                <div class="po-detail-kicker">Purchase order</div>
-                <h2 id="po-detail-title" class="po-detail-title">PO ${esc(po.po)}</h2>
-              </div>
+              <h2 id="po-detail-title" class="po-detail-title">PO ${esc(po.po)}</h2>
               <button type="button" class="modal-close po-close-btn" data-action="close-po-detail" aria-label="Close">&times;</button>
             </div>
             ${summaryStrip}
@@ -5261,7 +5262,8 @@
     }
 
     modal.addEventListener('click', (event) => {
-      if (event.target.closest('[data-action]')) return;
+      const actionEl = event.target.closest('[data-action]');
+      if (actionEl && !actionEl.classList.contains('modal-backdrop')) return;
       const row = event.target.closest('.po-item-row');
       if (!row || !modal.contains(row)) return;
       toggleRow(row);
