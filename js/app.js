@@ -420,6 +420,8 @@
     plannerContainerSequence: 0,
     plannerActiveContainerId: '',
     plannerSelectedLineId: null,
+    plannerSelectedLineIds: [],
+    plannerPendingLineIds: [],
     plannerAssigned: {},
     plannerLineQuery: '',
     plannerPendingAssignment: null,
@@ -1694,6 +1696,7 @@
   function closePlannerAddContainer() {
     if (!state.plannerAddContainerOpen) return;
     state.plannerAddContainerOpen = false;
+    state.plannerPendingLineIds = [];
     render();
   }
 
@@ -1730,8 +1733,13 @@
     );
     clearSummaryCache();
     persistDemoState();
+    const pendingLineIds = Array.isArray(state.plannerPendingLineIds) ? state.plannerPendingLineIds.slice() : [];
+    state.plannerPendingLineIds = [];
     render();
     showToast(`${name} added as Draft (${type}, ${CONTAINER_TYPES[typeKey].capacity} CBM).`);
+    if (pendingLineIds.length) {
+      requestPlanLines(pendingLineIds, `C-${sequence}`);
+    }
   }
 
   function savePlannerPlanning(containerId) {
@@ -1922,10 +1930,85 @@
     );
   }
 
+  function ensurePlannerContainerForLines(lineIds) {
+    const ids = Array.from(new Set((Array.isArray(lineIds) ? lineIds : [lineIds]).map(Number).filter((n) => Number.isFinite(n) && n > 0)));
+    if (!ids.length) return false;
+    const editable = state.plannerContainers.filter((row) => containerIsEditable(row));
+    if (editable.length === 0) {
+      state.plannerPendingLineIds = ids;
+      openPlannerAddContainer();
+      return true;
+    }
+    return false;
+  }
+
+  function requestPlanLines(lineIds, containerId) {
+    const ids = Array.from(new Set((Array.isArray(lineIds) ? lineIds : [lineIds]).map(Number).filter((n) => Number.isFinite(n) && n > 0)));
+    if (!ids.length) return false;
+    const container = state.plannerContainers.find((row) => row.id === containerId);
+    if (!container) {
+      // No target container: prompt to create one and assign after.
+      if (ensurePlannerContainerForLines(ids)) return true;
+      showToast('Select or create a container first.');
+      return false;
+    }
+    if (!containerIsEditable(container)) {
+      showToast(`${container.id} is ${CONTAINER_STATUSES[containerStatusKey(container)].label.toLowerCase()} and locked.`);
+      return false;
+    }
+
+    // Single line keeps the quantity dialog (existing behavior).
+    if (ids.length === 1) {
+      return requestPlanLine(ids[0], containerId);
+    }
+
+    let plannedCount = 0;
+    let plannedUnits = 0;
+    const skipped = [];
+    ids.forEach((lineId) => {
+      const line = lineById.get(Number(lineId));
+      if (!line) return;
+      const remaining = plannerRemaining(line);
+      if (remaining <= 0) {
+        skipped.push(`${poLabel(line.poKey)} line`);
+        return;
+      }
+      const before = plannerRemaining(line);
+      const ok = planLine(lineId, containerId, remaining, { silent: true, skipRender: true });
+      const afterLine = lineById.get(Number(lineId));
+      const after = afterLine ? plannerRemaining(afterLine) : before;
+      if (ok && after < before) {
+        plannedCount += 1;
+        plannedUnits += (before - after);
+      } else {
+        skipped.push(`${poLabel(line.poKey)}`);
+      }
+    });
+
+    state.plannerSelectedLineIds = [];
+    state.plannerSelectedLineId = null;
+    state.plannerActiveContainerId = container.id;
+    clearSummaryCache();
+    persistDemoState();
+    render();
+    if (plannedCount > 0) {
+      const msg = `Planned ${formatNumber(plannedUnits)} items across ${formatNumber(plannedCount)} line${plannedCount === 1 ? '' : 's'} into ${container.name}.`;
+      showToast(skipped.length ? `${msg} Some lines could not fit.` : msg);
+    } else {
+      showToast('No selected lines could be planned into this container (check remaining qty/space).');
+    }
+    return plannedCount > 0;
+  }
+
   function requestPlanLine(lineId, containerId) {
     const line = lineById.get(Number(lineId));
     const container = state.plannerContainers.find((row) => row.id === containerId);
-    if (!line || !container) return false;
+    if (!line || !container) {
+      if (!container && line) {
+        if (ensurePlannerContainerForLines([line.id])) return true;
+      }
+      return false;
+    }
 
     if (!containerIsEditable(container)) {
       showToast(`${container.id} is ${CONTAINER_STATUSES[containerStatusKey(container)].label.toLowerCase()} and locked.`);
@@ -1939,6 +2022,7 @@
 
     state.plannerActiveContainerId = container.id;
     state.plannerSelectedLineId = null;
+    state.plannerSelectedLineIds = [];
     state.plannerPendingAssignment = { lineId: line.id, containerId: container.id };
     render();
     setTimeout(() => {
@@ -1970,19 +2054,22 @@
     planLine(pending.lineId, pending.containerId, requested);
   }
 
-  function planLine(lineId, containerId, requestedUnits = null) {
+  function planLine(lineId, containerId, requestedUnits = null, options = {}) {
+    const opts = options || {};
+    const silent = !!opts.silent;
+    const skipRender = !!opts.skipRender;
     const line = lineById.get(Number(lineId));
     const container = state.plannerContainers.find((row) => row.id === containerId);
     if (!line || !container) return false;
 
     if (!containerIsEditable(container)) {
-      showToast(`${container.id} is ${CONTAINER_STATUSES[containerStatusKey(container)].label.toLowerCase()} and locked.`);
+      if (!silent) showToast(`${container.id} is ${CONTAINER_STATUSES[containerStatusKey(container)].label.toLowerCase()} and locked.`);
       return false;
     }
 
     const remaining = plannerRemaining(line);
     if (remaining <= 0) {
-      showToast('This line is already fully planned or shipped.');
+      if (!silent) showToast('This line is already fully planned or shipped.');
       return false;
     }
 
@@ -2054,16 +2141,25 @@
     clearSummaryCache();
     persistDemoState();
     state.plannerSelectedLineId = null;
+    state.plannerSelectedLineIds = [];
     state.plannerPendingAssignment = null;
-    render();
-    showToast(`${formatNumber(units)} items of ${line.itemId} planned into ${container.name || container.id}${cbm == null ? ' — CBM missing' : ''}.`);
+    if (!skipRender) render();
+    syncPlannerAssigned();
+    clearSummaryCache();
+    persistDemoState();
+    state.plannerSelectedLineId = null;
+    state.plannerSelectedLineIds = [];
+    state.plannerPendingAssignment = null;
+    if (!skipRender) render();
+    if (!silent) showToast(`${formatNumber(units)} items of ${line.itemId} planned into ${container.name || container.id}${cbm == null ? ' - CBM missing' : ''}.`);
     return true;
   }
 
   function renderPlannerLine(item) {
     const { line, po, remaining } = item;
     const carton = line.boxQty > 0 ? line.boxQty : 1;
-    const selected = Number(state.plannerSelectedLineId) === line.id;
+    const selectedIds = new Set((state.plannerSelectedLineIds || []).map(Number));
+    const selected = selectedIds.has(Number(line.id));
     const atRisk = poIsAtRisk(po, getPoSummary(po));
     const tags = [];
 
@@ -2079,7 +2175,7 @@
         data-planner-line="${line.id}"
         data-po="${attr(po.po)}"
         data-vendor="${attr(po.vendorId || '')}"
-        title="Drag into a container, or tap to select then tap a container"
+        title="Click to select/unselect. Drag selected items into a container. If no container exists, you will be asked to create one."
       >
         <div class="planner-line-head">
           <div class="planner-line-field">
@@ -3073,7 +3169,7 @@
     const locked = !editable || overCapacity;
 
     return `
-      <div class="card planner-container-card" data-container-card="${attr(container.id)}">
+      <div class="card planner-container-card" data-container-card="${attr(container.id)}" data-planner-zone="${attr(container.id)}">
         ${containers.length ? `
         <div class="planner-container-picker" aria-label="Draft and booked containers">
           <span class="planner-container-picker-label">containers</span>
@@ -3286,6 +3382,7 @@
       || containers[0]
       || null;
     state.plannerActiveContainerId = activeContainer ? activeContainer.id : '';
+    const selectedCount = (state.plannerSelectedLineIds || []).filter((id) => lineById.has(Number(id))).length;
     return `
       <div class="cols planner-cols">
         <div class="card planner-po-panel">
@@ -3299,6 +3396,7 @@
               autocomplete="off"
               value="${attr(state.plannerLineQuery)}"
             >
+            ${selectedCount > 0 ? `<div class="planner-selection-bar"><span class="sub"><b>${formatNumber(selectedCount)}</b> item${selectedCount === 1 ? '' : 's'} selected</span><button type="button" class="s sm" data-action="clear-planner-selection">Clear selection</button></div>` : `<div class="planner-selection-bar"><span class="sub">Tip: click to select multiple items, then drag to a container.</span></div>`}
           </div>
           <div class="zone big planner-po-list" id="planner-lines-zone" data-planner-zone="">
             ${renderPlannerLineGroups(items)}
@@ -3308,10 +3406,10 @@
         <div class="ctns planner-canvas">
           ${activeContainer
             ? renderPlannerContainerCard(activeContainer, containers)
-            : `<div class="card planner-container-empty">
+            : `<div class="card planner-container-empty planner-drop-zone" data-planner-zone="">
                 <div>
                   <h2>Start a container plan</h2>
-                  <p class="sub">Add a Draft container to begin allocating available PO quantities.</p>
+                  <p class="sub">Add a Draft container to begin allocating available PO quantities, or drag selected items here to create one.</p>
                 </div>
               </div>`}
         </div>
@@ -4740,7 +4838,12 @@
   function bindPlannerDragAndDrop() {
     document.querySelectorAll('[data-planner-line]').forEach((element) => {
       element.ondragstart = (event) => {
-        event.dataTransfer.setData('text/plain', element.dataset.plannerLine);
+        const lineId = Number(element.dataset.plannerLine);
+        const selected = new Set((state.plannerSelectedLineIds || []).map(Number));
+        // If dragging a selected line, drag the whole selection; otherwise drag just this line.
+        const ids = (selected.has(lineId) && selected.size > 0) ? Array.from(selected) : [lineId];
+        event.dataTransfer.setData('text/plain', JSON.stringify(ids));
+        event.dataTransfer.effectAllowed = 'move';
       };
     });
 
@@ -4756,9 +4859,30 @@
         event.preventDefault();
         zone.classList.remove('hot');
         const containerId = zone.dataset.plannerZone;
-        if (!containerId) return;
-        const lineId = Number(event.dataTransfer.getData('text/plain'));
-        requestPlanLine(lineId, containerId);
+        const raw = event.dataTransfer.getData('text/plain');
+        let lineIds = [];
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) lineIds = parsed.map(Number).filter((n) => Number.isFinite(n));
+          else if (Number.isFinite(Number(parsed))) lineIds = [Number(parsed)];
+        } catch (_) {
+          const n = Number(raw);
+          if (Number.isFinite(n)) lineIds = [n];
+        }
+        if (!lineIds.length) return;
+
+        if (!containerId) {
+          // No container target (e.g. PO list zone). If there is no editable container, prompt to create one.
+          const editable = state.plannerContainers.filter((row) => containerIsEditable(row));
+          if (editable.length === 0) {
+            ensurePlannerContainerForLines(lineIds);
+          } else {
+            showToast('Drop the items onto a container to plan them.');
+          }
+          return;
+        }
+
+        requestPlanLines(lineIds, containerId);
       };
     });
   }
@@ -5045,6 +5169,12 @@
         cancelPlannerAssignment();
         break;
 
+      case 'clear-planner-selection':
+        state.plannerSelectedLineIds = [];
+        state.plannerSelectedLineId = null;
+        render();
+        break;
+
       case 'remind': {
         const categoryKey = args[0] || 'unplanned';
         const vendor = args[1] || 'vendor';
@@ -5120,21 +5250,29 @@
       return;
     }
 
-    /* Container plan: select a line, then tap a container. */
+    /* Container plan: select line(s), then tap a container (or drag). */
     const plannerLine = event.target.closest('[data-planner-line]');
     if (plannerLine && !event.target.closest('[data-action]') && !event.target.closest('input, select, textarea')) {
       const id = Number(plannerLine.dataset.plannerLine);
-      state.plannerSelectedLineId = state.plannerSelectedLineId === id ? null : id;
+      if (!Number.isFinite(id)) return;
+      const selected = new Set((state.plannerSelectedLineIds || []).map(Number));
+      if (selected.has(id)) selected.delete(id); else selected.add(id);
+      state.plannerSelectedLineIds = Array.from(selected);
+      state.plannerSelectedLineId = state.plannerSelectedLineIds.length ? state.plannerSelectedLineIds[state.plannerSelectedLineIds.length - 1] : null;
       render();
       return;
     }
 
     const plannerZone = event.target.closest('[data-planner-zone]');
-    if (plannerZone && state.plannerSelectedLineId !== null && !event.target.closest('[data-action]')) {
+    if (plannerZone && (state.plannerSelectedLineIds || []).length > 0 && !event.target.closest('[data-action]')) {
       const containerId = plannerZone.dataset.plannerZone;
+      const ids = (state.plannerSelectedLineIds || []).slice();
       if (containerId) {
-        requestPlanLine(state.plannerSelectedLineId, containerId);
+        requestPlanLines(ids, containerId);
         return;
+      }
+      if (!containerId) {
+        if (ensurePlannerContainerForLines(ids)) return;
       }
     }
 
