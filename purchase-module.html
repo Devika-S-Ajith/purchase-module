@@ -1170,92 +1170,96 @@ button.s.icon-btn.danger-icon:hover {
 
 .planner-container-picker {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 8px;
   min-width: 0;
-  padding-bottom: 6px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--line);
 }
-
 .planner-container-picker-label {
-  flex: 0 0 auto;
-  color: var(--mut);
-  font-size: 9px;
-  font-weight: 700;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-
+.planner-container-picker-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
 .planner-container-picker-list {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  align-items: stretch;
+  gap: 10px;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
-  position: relative;
+  padding: 2px 0;
 }
-
-.planner-container-picker-list::-webkit-scrollbar {
-  display: none;
-}
-
+.planner-container-picker-list::-webkit-scrollbar { display: none; }
 .planner-pick {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
   flex: 0 0 auto;
-  min-height: 24px;
-  padding: 0 8px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--bg);
-  color: var(--mut);
-  font-size: 10px;
-  font-weight: 600;
+  min-width: 150px;
+  height: 56px;
+  padding: 0 16px;
+  border: 1px solid #D7DCE3;
+  border-radius: 12px;
+  background: #fff;
+  color: #1F2937;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
 }
-
 .planner-pick:hover {
-  border-color: var(--acc);
-  color: var(--acc-strong);
-  background: var(--acc-soft);
+  background: #F7F8FA;
+  border-color: #C9CFD8;
+  color: #1F2937;
 }
-
 .planner-pick.on {
-  border-color: var(--acc);
-  background: var(--acc-soft);
-  color: var(--acc-strong);
-  box-shadow: inset 0 0 0 1px var(--acc);
+  border: 2px solid var(--brand, #C81E2C);
+  background: var(--brand-tint, #FBF1F2);
+  color: var(--brand, #C81E2C);
+  box-shadow: none;
 }
-
+.planner-pick:focus-visible,
+.planner-pick-nav:focus-visible { outline: 2px solid #94A3B8; outline-offset: 2px; }
 .planner-pick-name {
-  max-width: 140px;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
 .planner-pick-nav {
   display: inline-grid;
   place-items: center;
-  width: 24px;
-  min-width: 24px;
-  height: 24px;
-  min-height: 24px;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--mut);
-  font-size: 14px;
+  border: 1px solid #D7DCE3;
+  border-radius: 10px;
+  background: #fff;
+  color: #4B5563;
   line-height: 1;
   flex: 0 0 auto;
+  cursor: pointer;
 }
-
 .planner-pick-nav:hover:not(:disabled) {
-  border-color: var(--acc);
-  color: var(--acc-strong);
-  background: var(--acc-soft);
+  border-color: #BFC7D2;
+  background: #F7F8FA;
+  color: #1F2937;
+}
+.planner-pick-nav:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .planner-container-card {
@@ -1416,28 +1420,6 @@ button.s.icon-btn.danger-icon:hover {
   width: 104px;
 }
 
-.planner-allocation-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px 14px;
-  flex-wrap: wrap;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-}
-
-.planner-allocation-head > div {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.planner-allocation-head b {
-  color: var(--acc-strong);
-  font-size: 15px;
-}
-
 .zone.planner-drop-zone {
   flex: 1 1 auto;
   min-height: 220px;
@@ -1446,70 +1428,104 @@ button.s.icon-btn.danger-icon:hover {
   padding: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  background: var(--bg);
+  background: #fff;
 }
 
 .planner-drop-empty {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
   min-height: 210px;
   padding: 28px 18px;
   text-align: center;
 }
-
-.planner-drop-empty-mark {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  margin-bottom: 3px;
-  border: 1px dashed var(--acc);
-  border-radius: 50%;
-  color: var(--acc);
-  font-size: 22px;
-  line-height: 1;
-}
-
-.planner-drop-empty b {
-  color: var(--ink);
+.planner-drop-empty-text {
+  color: #7A8492;
   font-size: 14px;
+  font-weight: 500;
 }
 
 .planner-allocation-table {
-  min-width: 610px;
+  width: 100%;
+  min-width: 760px;
   margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
 }
-
 .planner-allocation-table th {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--card);
-  border-bottom: 1px solid var(--line);
+  background: #fff;
+  border-bottom: 1px solid #DCDDDF;
+  padding: 12px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #6B7280;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  white-space: nowrap;
+  text-align: left;
 }
-
 .planner-allocation-table td {
-  vertical-align: top;
+  padding: 12px 10px;
+  height: 48px;
+  border-bottom: 1px solid #ECEEF2;
+  vertical-align: middle;
+  font-size: 13px;
+  color: #1F2937;
+  background: #fff;
 }
-
-.planner-allocation-table tbody tr:hover td {
-  background: var(--acc-soft);
+.planner-allocation-table .n { text-align: right; }
+.planner-allocation-table tbody tr:hover td { background: #FAFAFA; }
+.planner-desc-cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-
-.planner-allocation-table td .sub {
-  margin-top: 2px;
-  overflow-wrap: anywhere;
-}
-
+.planner-item-id { font-size: 12px; color: #4B5563; }
+.planner-muted-dash { color: #6B7280; }
 .planner-row-warnings {
   display: flex;
   gap: 4px;
   flex-wrap: wrap;
   margin-top: 4px;
 }
+
+.planner-actions { gap: 8px; }
+.planner-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #D7DCE3;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.planner-action-btn:hover:not(:disabled) { background: #F7F8FA; }
+.planner-action-btn:disabled { opacity: 0.5; cursor: default; }
+.planner-action-brand { color: var(--brand, #C81E2C); }
+.planner-action-danger { color: #B42318; }
+.planner-row-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #B42318;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.planner-row-delete:hover { background: #FDF4F4; border-color: #F1D5D8; }
 
 .planner-container-empty {
   flex: 1 1 auto;
@@ -4447,6 +4463,9 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
   function formatCbm(value) {
     return `${(Number(value) || 0).toFixed(2)} CBM`;
   }
+  function formatCbmNumber(value) {
+    return (Number(value) || 0).toFixed(2);
+  }
 
   function toDate(value) {
     if (!value) return null;
@@ -4678,7 +4697,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     plannerPendingAssignment: null,
     plannerPendingMultiAssignment: null,
     plannerAddContainerOpen: false,
-    clearPlanConfirmOpen: false,
     poDetailOpen: '',
 
     simulatedReceipts: {},
@@ -7468,7 +7486,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       ${isPlan && !detailId ? `
         <div class="tb-view-actions">
           <button class="p s" data-action="open-add-container">+ Add container</button>
-          ${drafts.length ? `<button class="s" data-action="clear-plan" title="Removes draft and booked containers only. Shipped and arrived containers stay.">Clear drafts</button>` : ''}
         </div>` : ''}`;
   }
 
@@ -7476,22 +7493,28 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     if (!container.assignments.length) {
       return `
         <div class="planner-drop-empty">
-          <div class="planner-drop-empty-mark" aria-hidden="true">+</div>
-          <b>Drag PO lines here to assign them to this container.</b>
-          <span class="sub">You can also select a PO line on the left, then click this area.</span>
+          <div class="planner-drop-empty-text">Drop PO lines here</div>
         </div>`;
     }
 
     return `
       <table class="planner-allocation-table">
+        <colgroup>
+          <col style="width:150px">
+          <col style="width:150px">
+          <col style="width:auto">
+          <col style="width:110px">
+          <col style="width:90px">
+          <col style="width:110px">
+        </colgroup>
         <thead>
           <tr>
             <th>PO</th>
-            <th>VENDOR</th>
-            <th>ITEM</th>
-            <th class="n">ALLOCATED</th>
+            <th>Item</th>
+            <th>Description</th>
+            <th class="n">Allocated</th>
             <th class="n">CBM</th>
-            <th></th>
+            <th class="n"></th>
           </tr>
         </thead>
         <tbody>
@@ -7503,17 +7526,16 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
             if (!line || line.boxQty <= 0) warnings.push(renderTag('wn', 'Carton data missing', 'Carton snapping falls back to one item for this line.'));
             return `
               <tr>
-                <td><b class="mono">${esc(po ? po.po : '—')}</b></td>
-                <td>${esc(po ? po.vendorId || '—' : '—')}</td>
-                <td>
-                  <span class="mono">${esc(line ? line.itemId || '—' : '—')}</span>
-                  <div class="sub">${esc(line ? line.description || '—' : 'Line not available')}</div>
-                  ${warnings.length ? `<div class="planner-row-warnings">${warnings.join(' ')}</div>` : ''}
-                </td>
+                <td><b class="mono">${esc(po ? po.po : '\u2014')}</b></td>
+                <td><span class="mono planner-item-id">${esc(line ? line.itemId || '\u2014' : '\u2014')}</span>${warnings.length ? `<div class="planner-row-warnings">${warnings.join(' ')}</div>` : ''}</td>
+                <td class="planner-desc-cell" title="${attr(line ? line.description || '' : '')}">${esc(line ? line.description || '\u2014' : 'Line not available')}</td>
                 <td class="n"><b>${formatNumber(assignment.units)}</b> items</td>
-                <td class="n">${assignment.cbm == null ? '<span class="late">Missing</span>' : formatCbm(assignment.cbm)}</td>
+                <td class="n">${assignment.cbm == null ? '<span class="planner-muted-dash">\u2014</span>' : esc(formatCbmNumber(assignment.cbm))}</td>
                 <td class="n">
-                  ${editable ? `<button class="s icon-btn danger-icon" data-action="unassign:${attr(container.id)}:${assignment.lineId}:${index}" title="Remove allocation" aria-label="Remove allocation">${ICONS.remove}</button>` : ''}
+                  ${editable ? `<button class="s planner-row-delete" data-action="unassign:${attr(container.id)}:${assignment.lineId}:${index}" aria-label="Delete">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+                    <span>Delete</span>
+                  </button>` : ''}
                 </td>
               </tr>`;
           }).join('')}
@@ -7542,50 +7564,60 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       <div class="card planner-container-card" data-container-card="${attr(container.id)}" data-planner-zone="${attr(container.id)}">
         ${containers.length ? `
         <div class="planner-container-picker" aria-label="Draft and booked containers">
-          <span class="planner-container-picker-label">containers</span>
-          <button type="button" class="planner-pick-nav" data-action="scroll-plan-containers:left" aria-label="Scroll containers left" title="Scroll left">‹</button>
-          <div class="planner-container-picker-list" role="tablist">
-            ${containers.map((item) => {
-              const active = item.id === container.id;
-              const itemStatus = CONTAINER_STATUSES[containerStatusKey(item)];
-              return `
-                <button
-                  type="button"
-                  class="planner-pick${active ? ' on' : ''}"
-                  data-action="select-plan-container:${attr(item.id)}"
-                  role="tab"
-                  aria-selected="${active ? 'true' : 'false'}"
-                  title="${attr(`${item.name} · ${item.type} · ${itemStatus.label} · ${formatNumber(containerUnits(item))} items`)}"
-                >
-                  <span class="planner-pick-name">${esc(item.name)}</span>
-                </button>`;
-            }).join('')}
+          <div class="planner-container-picker-label">CONTAINERS</div>
+          <div class="planner-container-picker-row">
+            <button type="button" class="planner-pick-nav" data-action="scroll-plan-containers:left" aria-label="Scroll containers left" title="Scroll left">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <div class="planner-container-picker-list" role="tablist">
+              ${containers.map((item) => {
+                const active = item.id === container.id;
+                return `
+                  <button
+                    type="button"
+                    class="planner-pick${active ? ' on' : ''}"
+                    data-action="select-plan-container:${attr(item.id)}"
+                    role="tab"
+                    aria-selected="${active ? 'true' : 'false'}"
+                    aria-pressed="${active ? 'true' : 'false'}"
+                    title="${attr(item.name)}"
+                  >
+                    <span class="planner-pick-name">${esc(item.name)}</span>
+                  </button>`;
+              }).join('')}
+            </div>
+            <button type="button" class="planner-pick-nav" data-action="scroll-plan-containers:right" aria-label="Scroll containers right" title="Scroll right">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg>
+            </button>
           </div>
-          <button type="button" class="planner-pick-nav" data-action="scroll-plan-containers:right" aria-label="Scroll containers right" title="Scroll right">›</button>
         </div>` : ''}
         <div class="planner-selected-head planner-selected-head-compact">
           <div class="planner-inline-stats">
             <span class="planner-inline-stat"><span>Allocated</span><b>${formatNumber(units)} items</b></span>
             <span class="planner-inline-stat"><span>Capacity</span><b>${formatNumber(container.capacity)} CBM</b></span>
-            <span class="planner-inline-stat"><span>Remaining</span><b class="${overCapacity ? 'late' : ''}">${formatCbm(remainingCbm)} CBM</b></span>
+            <span class="planner-inline-stat"><span>Remaining</span><b class="${overCapacity ? 'late' : ''}">${formatCbmNumber(remainingCbm)} CBM</b></span>
           </div>
-          <div class="container-actions">
-            <button class="p s icon-btn" data-action="save-plan-container:${attr(container.id)}" title="Save planning" aria-label="Save planning">${ICONS.save}</button>
-            ${statusKey === 'draft' || statusKey === 'booked' ? `<button class="s icon-btn" data-action="ship-container:${attr(container.id)}"${hasBlocks ? '' : ' disabled'} title="Mark as shipped" aria-label="Mark as shipped">${ICONS.ship}</button>` : ''}
-            ${statusKey === 'shipped' ? `<button class="s icon-btn" data-action="arrive-container:${attr(container.id)}" title="Mark arrived" aria-label="Mark arrived">${ICONS.ship}</button>` : ''}
-            ${editable ? `<button class="s icon-btn danger-icon" data-action="remove-container:${attr(container.id)}" title="Remove container" aria-label="Remove container">${ICONS.remove}</button>` : ''}
+          <div class="container-actions planner-actions">
+            <button class="s planner-action-btn planner-action-brand" data-action="save-plan-container:${attr(container.id)}" aria-label="Save">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+              <span>Save</span>
+            </button>
+            ${statusKey === 'draft' || statusKey === 'booked' ? `<button class="s planner-action-btn planner-action-brand" data-action="ship-container:${attr(container.id)}"${hasBlocks ? '' : ' disabled'} aria-label="Ship">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13" rx="2"></rect><path d="M16 8h4l3 4v4h-7V8z"></path><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+              <span>Ship</span>
+            </button>` : ''}
+            ${statusKey === 'shipped' ? `<button class="s planner-action-btn planner-action-brand" data-action="arrive-container:${attr(container.id)}" aria-label="Arrive">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13" rx="2"></rect><path d="M16 8h4l3 4v4h-7V8z"></path><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+              <span>Arrive</span>
+            </button>` : ''}
+            ${editable ? `<button class="s planner-action-btn planner-action-danger" data-action="remove-container:${attr(container.id)}" aria-label="Delete">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+              <span>Delete</span>
+            </button>` : ''}
           </div>
         </div>
 
-        <div class="planner-allocation-head">
-          <div>
-            <b>Container allocation</b>
-            <span class="sub">${formatNumber(container.assignments.length)} allocation${container.assignments.length === 1 ? '' : 's'}</span>
-          </div>
-          <span class="sub">${editable ? 'Drop a PO line anywhere in this area.' : 'This container is locked.'}</span>
-        </div>
-
-        <div class="zone container-drop planner-drop-zone${locked ? ' lock' : ''}" data-planner-zone="${attr(container.id)}">
+        <div class="zone container-drop planner-drop-zone${locked ? ' lock' : ''}" data-planner-zone="${attr(container.id)}" style="margin-top:12px;">
           ${renderPlannerAllocationRows(container, editable)}
         </div>
       </div>`;
@@ -7596,7 +7628,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     if (!po) return '';
     const summary = getPoSummary(po);
 
-    // Build per-item container allocations (planner containers only; assigned units)
     const containersByItem = new Map();
     state.plannerContainers.forEach((container) => {
       container.assignments.forEach((assignment) => {
@@ -7610,12 +7641,21 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           containerId: container.id,
           statusKey,
           status: (CONTAINER_STATUSES[statusKey] || CONTAINER_STATUSES.draft).label,
-          port: container.port || '',
-          eta: container.etaDate || container.eta || container.sailingDate || '',
           units: Number(assignment.units) || 0,
         });
         containersByItem.set(key, arr);
       });
+    });
+
+    const statusOrder = { arrived: 0, shipped: 1, booked: 2, draft: 3 };
+    containersByItem.forEach((arr, key) => {
+      arr.sort((a, b) => {
+        const sa = statusOrder[a.statusKey] ?? 9;
+        const sb = statusOrder[b.statusKey] ?? 9;
+        if (sa !== sb) return sa - sb;
+        return String(a.label || '').localeCompare(String(b.label || ''), undefined, { numeric: true, sensitivity: 'base' });
+      });
+      containersByItem.set(key, arr);
     });
 
     const lineRows = po.lines.map((line) => {
@@ -7627,39 +7667,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       const notYetPlanned = Math.max(0, remaining - planned - inTransit);
       const key = line.itemId || String(line.id);
       const itemContainers = containersByItem.get(key) || [];
-
-      let statusLabel = 'Open';
-      let statusVariant = '';
-      if (remaining <= 0 && ordered > 0) {
-        statusLabel = 'Received';
-        statusVariant = 'ok';
-      } else if (inTransit > 0 && remaining > 0) {
-        statusLabel = 'In transit';
-        statusVariant = 'info';
-      } else if (poIsAtRisk(po, summary) && notYetPlanned > 0) {
-        statusLabel = 'At risk';
-        statusVariant = 'bad';
-      } else if (planned > 0 && remaining > 0) {
-        statusLabel = 'Planned';
-        statusVariant = 'wn';
-      } else if (remaining > 0) {
-        statusLabel = 'Not yet planned';
-        statusVariant = 'wn';
-      }
-
-      return {
-        line,
-        key,
-        ordered,
-        received,
-        inTransit,
-        planned,
-        remaining,
-        notYetPlanned,
-        statusLabel,
-        statusVariant,
-        itemContainers,
-      };
+      return { line, key, ordered, received, inTransit, planned, remaining, notYetPlanned, itemContainers };
     });
 
     const totals = lineRows.reduce((acc, row) => {
@@ -7672,129 +7680,72 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       return acc;
     }, { ordered: 0, received: 0, inTransit: 0, planned: 0, remaining: 0, notYetPlanned: 0 });
 
-    const showInTransit = totals.inTransit > 0;
-    const showPlanned = totals.planned > 0;
-    const atRisk = poIsAtRisk(po, summary);
-    const riskLabel = atRisk ? 'At risk' : 'Not yet planned';
-    const riskValue = totals.notYetPlanned;
-    const showRisk = riskValue > 0;
-
     const summaryStats = [
-      totals.ordered > 0 ? { label: 'Ordered', value: totals.ordered } : null,
-      totals.received > 0 ? { label: 'Received', value: totals.received } : null,
-      showInTransit ? { label: 'In transit', value: totals.inTransit } : null,
-      showPlanned ? { label: 'Planned', value: totals.planned } : null,
-      showRisk ? { label: riskLabel, value: riskValue, tone: atRisk ? 'bad' : 'wn' } : null,
-    ].filter(Boolean);
+      { label: 'Ordered Quantity', value: totals.ordered },
+      { label: 'In Transit', value: totals.inTransit },
+      { label: 'Planned', value: totals.planned },
+      { label: 'Not Yet Planned', value: totals.notYetPlanned, tone: 'wn' },
+    ];
 
-    const summaryStrip = summaryStats.length ? `
+    const summaryStrip = `
             <div class="po-sum-strip">
               ${summaryStats.map((stat) => `
                 <div class="po-sum-stat">
                   <span class="po-sum-label">${esc(stat.label)}</span>
-                  <span class="po-sum-value${stat.tone === 'bad' ? ' bad' : stat.tone === 'wn' ? ' wn' : ''}">${formatNumber(stat.value)}</span>
+                  <span class="po-sum-value${stat.tone === 'wn' ? ' wn' : ''}">${formatNumber(stat.value)}</span>
                 </div>`).join('')}
-            </div>` : '';
-
-    // Nested columns visibility based on assigned containers only (all items)
-    const anyPort = lineRows.some((row) => row.itemContainers.some((c) => String(c.port || '').trim()));
-    const anyEta = lineRows.some((row) => row.itemContainers.some((c) => String(c.eta || '').trim()));
-    const showPortCol = anyPort;
-    const showEtaCol = anyEta;
+            </div>`;
 
     const rowsHtml = lineRows.map((row, idx) => {
       const line = row.line;
       const searchText = `${line.itemId || ''} ${line.description || ''}`.toLowerCase();
-      const hasAssigned = row.itemContainers.length > 0;
-
-      const gridTemplate = showPortCol
-        ? 'minmax(140px, 1.4fr) 110px 90px 120px minmax(160px, 1.2fr)'
-        : 'minmax(140px, 1.4fr) 110px 90px minmax(160px, 1.2fr)';
-
-      const detailRows = row.itemContainers.map((alloc) => {
-        const etaText = alloc.eta ? formatDate(alloc.eta) : '\u2014';
-        const relative = alloc.eta ? relativeEta(alloc.eta) : '';
-        const relativeClass = relative.toLowerCase().includes('late') ? ' is-late' : '';
-        const containerLink = alloc.containerId
-          ? `<button type="button" class="po-container-link" data-action="open-container:${attr(alloc.containerId)}">${esc(alloc.label)}</button>`
-          : `<span class="mono">${esc(alloc.label)}</span>`;
-        return `
-              <div class="po-nested-row" style="grid-template-columns:${gridTemplate};">
-                <div class="po-nested-cell">${containerLink}</div>
-                <div class="po-nested-cell">${renderTag(statusTagVariantForContainer(alloc.statusKey), alloc.status)}</div>
-                <div class="po-nested-cell n num">${formatNumber(alloc.units)}</div>
-                ${showPortCol ? `<div class="po-nested-cell">${esc(alloc.port || '\u2014')}</div>` : ''}
-                ${showEtaCol ? `<div class="po-nested-cell po-nested-eta"><span class="po-eta-date">${esc(etaText)}</span>${relative ? `<span class="po-eta-relative${relativeClass}">${esc(relative)}</span>` : ''}</div>` : ''}
-              </div>`;
-      }).join('');
-
-      const nestedHead = `
-            <div class="po-nested-row po-nested-head" style="grid-template-columns:${gridTemplate};">
-              <div class="po-nested-cell">Container</div>
-              <div class="po-nested-cell">Status</div>
-              <div class="po-nested-cell n">Qty</div>
-              ${showPortCol ? '<div class="po-nested-cell">Port</div>' : ''}
-              ${showEtaCol ? '<div class="po-nested-cell">ETA / Sailing</div>' : ''}
+      const itemCell = `
+            <div class="po-item-wrap">
+              <div class="po-item-id">${esc(line.itemId || '-')}</div>
+              <div class="po-item-desc" title="${attr(line.description || '')}">${esc(line.description || '-')}</div>
             </div>`;
 
-      const nestedBody = hasAssigned ? `
-          <div class="po-nested-wrap">
-            <div class="po-nested-table" role="table" aria-label="Container allocations">
-              ${nestedHead}
-              ${detailRows}
-            </div>
-          </div>` : '';
+      let containersCell = '<span class="po-containers-empty">\u2014</span>';
+      if (row.itemContainers.length > 0) {
+        containersCell = `<div class="po-container-list">${row.itemContainers.map((alloc) => {
+          const name = alloc.containerId
+            ? `<button type="button" class="po-container-link" data-action="open-container:${attr(alloc.containerId)}">${esc(alloc.label)}</button>`
+            : `<span class="po-container-link-static">${esc(alloc.label)}</span>`;
+          const statusClass = alloc.statusKey === 'shipped' ? ' is-shipped' : (alloc.statusKey === 'draft' ? ' is-draft' : '');
+          return `
+              <div class="po-container-line">
+                <span class="po-container-name">${name}</span>
+                <span class="po-container-qty">${formatNumber(alloc.units)} items</span>
+                <span class="po-container-status"><span class="po-status-badge${statusClass}">${esc(alloc.status)}</span></span>
+              </div>`;
+        }).join('')}</div>`;
+      }
 
-      const itemCell = hasAssigned
-        ? `
-            <span class="po-row-chevron" aria-hidden="true">
-              <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 3 10 8 5 13"/></svg>
-            </span>
-            <span class="po-item-id mono">${esc(line.itemId || '-')}</span>
-            <span class="po-item-desc" title="${attr(line.description || '')}">${esc(line.description || '-')}</span>`
-        : `
-            <span class="po-row-chevron po-row-chevron-empty" aria-hidden="true"></span>
-            <span class="po-item-id mono">${esc(line.itemId || '-')}</span>
-            <span class="po-item-desc" title="${attr(line.description || '')}">${esc(line.description || '-')}</span>`;
-
-      const itemRow = `
-        <tr class="po-item-row${idx >= 10 ? ' po-item-row-paged is-hidden-paged' : ''}${hasAssigned ? ' is-expandable' : ' is-static'}" data-po-row="${idx}" data-search="${attr(searchText)}" data-expandable="${hasAssigned ? '1' : '0'}"${hasAssigned ? ' tabindex="0" aria-expanded="false"' : ''}>
+      return `
+        <tr class="po-item-row${idx >= 10 ? ' po-item-row-paged is-hidden-paged' : ''}" data-po-row="${idx}" data-search="${attr(searchText)}">
           <td class="po-item-cell">${itemCell}</td>
-          <td class="n num">${formatNumber(row.ordered)}</td>
-          <td class="n num">${formatNumber(row.received)}</td>
-          <td class="n num">${formatNumber(row.remaining)}</td>
-          <td>${renderTag(row.statusVariant, row.statusLabel)}</td>
+          <td class="n num">${formatNumber(row.ordered)} items</td>
+          <td class="n num">${formatNumber(row.received)} items</td>
+          <td class="n num">${formatNumber(row.remaining)} items</td>
+          <td class="po-containers-cell">${containersCell}</td>
         </tr>`;
-
-      const detailRow = hasAssigned ? `
-        <tr class="po-detail-row${idx >= 10 ? ' is-hidden-paged' : ''}" id="po-line-detail-${idx}" data-detail-for="${idx}" hidden>
-          <td colspan="5">${nestedBody}</td>
-        </tr>` : '';
-
-      return itemRow + detailRow;
     }).join('');
 
     const moreCount = Math.max(0, lineRows.length - 10);
     const moreRow = moreCount > 0 ? `
       <tr class="po-show-more-row" id="po-show-more-row">
         <td colspan="5">
-          <button type="button" class="po-show-more-btn" id="po-show-more-btn" data-shown="10">Show 10 more of ${formatNumber(moreCount)} remaining</button>
+          <button type="button" class="po-show-more-btn" id="po-show-more-btn" data-shown="10">Show 10 More Of ${formatNumber(moreCount)} Remaining</button>
         </td>
       </tr>` : '';
 
     const showSearch = lineRows.length > 8;
-    const expandableCount = lineRows.filter((r) => r.itemContainers.length > 0).length;
-    const showExpandAll = expandableCount > 1;
-    const showToolbar = showSearch || showExpandAll;
-
-    const toolbar = showToolbar ? `
+    const toolbar = showSearch ? `
             <div class="po-toolbar">
               <div class="po-toolbar-left">
-                ${showSearch ? `
                 <label class="po-search-wrap">
-                  <input id="po-item-search" class="po-search-input" type="search" placeholder="Search item ID or description" aria-label="Search item ID or description">
-                </label>` : ''}
-                ${showExpandAll ? `<button type="button" class="s po-expand-all-btn" id="po-expand-all-btn" aria-expanded="false">Expand all</button>` : ''}
+                  <input id="po-item-search" class="po-search-input" type="search" placeholder="Search Item ID Or Description" aria-label="Search Item ID Or Description">
+                </label>
               </div>
             </div>` : '';
 
@@ -7809,16 +7760,22 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
             ${summaryStrip}
             ${toolbar}
           </div>
-
           <div class="po-table-scroll">
             <table class="compact-table po-items-table po-items-table-modern">
+              <colgroup>
+                <col class="po-col-item" style="width:26%">
+                <col class="po-col-ordered" style="width:15%">
+                <col class="po-col-received" style="width:15%">
+                <col class="po-col-remaining" style="width:16%">
+                <col class="po-col-containers" style="width:28%">
+              </colgroup>
               <thead>
                 <tr>
-                  <th class="po-col-item">Item<div class="po-th-sub">ID / description</div></th>
-                  <th class="n">Ordered<div class="po-th-sub">units</div></th>
-                  <th class="n">Received<div class="po-th-sub">units</div></th>
-                  <th class="n">Remaining<div class="po-th-sub">units</div></th>
-                  <th>Status<div class="po-th-sub">&nbsp;</div></th>
+                  <th class="po-col-item">Item Details</th>
+                  <th class="n">Ordered Quantity</th>
+                  <th class="n">Received Quantity</th>
+                  <th class="n">Remaining Quantity</th>
+                  <th class="po-col-containers">Container Allocation</th>
                 </tr>
               </thead>
               <tbody id="po-items-tbody">
@@ -7831,28 +7788,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       </div>`;
   }
 
-  function renderClearPlanDialog() {
-    if (!state.clearPlanConfirmOpen) return '';
-    const drafts = state.plannerContainers.filter((container) => containerIsEditable(container));
-    const count = drafts.length;
-    const blockCount = drafts.reduce((sum, container) => sum + container.assignments.length, 0);
-    return `
-      <div class="modal-backdrop">
-        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="clear-plan-title">
-          <div class="modal-head">
-            <div>
-              <h2 id="clear-plan-title">Clear draft containers?</h2>
-              <div class="sub">This will remove ${formatNumber(count)} draft/booked container${count === 1 ? '' : 's'} and ${formatNumber(blockCount)} allocation${blockCount === 1 ? '' : 's'}. Shipped and arrived containers will stay.</div>
-            </div>
-            <button type="button" class="modal-close" data-action="cancel-clear-plan" aria-label="Close">×</button>
-          </div>
-          <div class="modal-actions">
-            <button type="button" class="s" data-action="cancel-clear-plan">Cancel</button>
-            <button type="button" class="p" data-action="confirm-clear-plan">Clear drafts</button>
-          </div>
-        </div>
-      </div>`;
-  }
 
   function renderPlannerAddContainerDialog() {
     if (!state.plannerAddContainerOpen) return '';
@@ -8187,7 +8122,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       ${state.containersView === 'plan' ? renderPlannerAssignmentDialog() : ''}
       ${state.containersView === 'plan' ? renderPlannerMultiAssignmentDialog() : ''}
       ${state.containersView === 'plan' ? renderPlannerAddContainerDialog() : ''}
-      ${state.containersView === 'plan' ? renderClearPlanDialog() : ''}`;
+`;
   }
 
   function confirmContainerShipping(containerId) {
@@ -9353,6 +9288,23 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
      13. Interaction
      ========================================================================= */
 
+  function updatePlanPickerNav() {
+    const list = document.querySelector('.planner-container-picker-list');
+    if (!list) return;
+    const wrap = list.closest('.planner-container-picker');
+    const left = wrap ? wrap.querySelector('[data-action="scroll-plan-containers:left"]') : null;
+    const right = wrap ? wrap.querySelector('[data-action="scroll-plan-containers:right"]') : null;
+    const max = Math.max(0, list.scrollWidth - list.clientWidth - 2);
+    if (left) left.disabled = list.scrollLeft <= 2;
+    if (right) right.disabled = list.scrollLeft >= max;
+    const selected = list.querySelector('.planner-pick.on');
+    if (selected) {
+      const r = selected.getBoundingClientRect();
+      const lr = list.getBoundingClientRect();
+      if (r.left < lr.left || r.right > lr.right) selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }
+
   function syncPlannerSelectionUI() {
     const selected = new Set((state.plannerSelectedLineIds || []).map(Number));
     document.querySelectorAll('[data-planner-line]').forEach((el) => {
@@ -9549,6 +9501,12 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
   let plannerDragReady = false;
   function bindPlannerDragAndDrop() {
+    updatePlanPickerNav();
+    const planList = document.querySelector('.planner-container-picker-list');
+    if (planList && !planList.dataset.navBound) {
+      planList.dataset.navBound = '1';
+      planList.addEventListener('scroll', () => updatePlanPickerNav(), { passive: true });
+    }
     if (plannerDragReady) return;
     plannerDragReady = true;
     let dragLineIds = [];
@@ -9874,7 +9832,8 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         const list = document.querySelector('.planner-container-picker-list');
         if (list) {
           const dir = args[0] === 'right' ? 1 : -1;
-          list.scrollBy({ left: dir * Math.max(160, list.clientWidth * 0.6), behavior: 'smooth' });
+          list.scrollBy({ left: dir * Math.max(170, list.clientWidth * 0.7), behavior: 'smooth' });
+          setTimeout(updatePlanPickerNav, 260);
         }
         break;
       }
@@ -9901,21 +9860,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
       case 'unassign':
         unassignPlanner(args[0], Number(args[1]), Number(args[2]));
-        break;
-
-      case 'clear-plan':
-        state.clearPlanConfirmOpen = true;
-        render();
-        break;
-
-      case 'confirm-clear-plan':
-        state.clearPlanConfirmOpen = false;
-        clearPlanner();
-        break;
-
-      case 'cancel-clear-plan':
-        state.clearPlanConfirmOpen = false;
-        render();
         break;
 
       case 'confirm-planner-assignment':
