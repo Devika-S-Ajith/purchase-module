@@ -1460,29 +1460,34 @@ button.s.icon-btn.danger-icon:hover {
   z-index: 1;
   background: #fff;
   border-bottom: 1px solid #DCDDDF;
-  padding: 8px 4px;
-  font-size: 10px;
-  font-weight: 600;
+  padding: 10px 10px;
+  font-size: 11px;
+  font-weight: 700;
   color: #6B7280;
   text-transform: uppercase;
-  letter-spacing: .01em;
-  white-space: normal;
+  letter-spacing: .02em;
+  white-space: nowrap;
   line-height: 1.2;
   text-align: left;
-  height: 40px;
-  overflow-wrap: anywhere;
-}
-.planner-allocation-table td {
-  padding: 6px 4px;
   height: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.planner-allocation-table th:first-child,
+.planner-allocation-table td:first-child { padding-left: 16px; }
+.planner-allocation-table th:last-child,
+.planner-allocation-table td:last-child { padding-right: 16px; }
+.planner-allocation-table td {
+  padding: 10px 10px;
+  height: 48px;
   border-bottom: 1px solid #ECEEF2;
   vertical-align: middle;
-  font-size: 11px;
+  font-size: 12px;
   color: #1F2937;
   background: #fff;
-  overflow: visible;
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .planner-allocation-table .n { text-align: right; }
 .planner-allocation-table tbody tr:hover td { background: #FAFAFA; }
@@ -7653,7 +7658,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
             <th>PO</th>
             <th>Item</th>
             <th>Description</th>
-            <th class="n">Allocated</th>
+            <th>Allocated</th>
             <th class="n">CBM</th>
             <th class="n">Delete</th>
           </tr>
@@ -7671,12 +7676,11 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                 <td><b class="mono">${esc(po ? po.po : '\u2014')}</b></td>
                 <td><span class="mono planner-item-id">${esc(line ? line.itemId || '\u2014' : '\u2014')}</span>${warnings.length ? `<div class="planner-row-warnings">${warnings.join(' ')}</div>` : ''}</td>
                 <td class="planner-desc-cell"><div class="planner-desc-text" data-expandable-desc="1" aria-expanded="false" title="${attr(desc)}">${esc(desc)}</div></td>
-                <td class="n"><b>${formatNumber(assignment.units)}</b> units</td>
+                <td><b>${formatNumber(assignment.units)}</b> units</td>
                 <td class="n">${assignment.cbm == null ? '<span class="planner-muted-dash">\u2014</span>' : esc(formatCbmNumber(assignment.cbm))}</td>
                 <td class="n">
-                  ${editable ? `<button class="s planner-row-delete" data-action="unassign:${attr(container.id)}:${assignment.lineId}:${index}" aria-label="Delete">
+                  ${editable ? `<button class="s planner-row-delete" data-action="unassign:${attr(container.id)}:${assignment.lineId}:${index}" aria-label="Delete" title="Delete">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
-                    <span>Delete</span>
                   </button>` : ''}
                 </td>
               </tr>`;
