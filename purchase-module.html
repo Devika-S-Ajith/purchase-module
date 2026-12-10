@@ -4648,7 +4648,11 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
   }
 
   function esc(value) {
-    return String(value == null ? '' : value)
+    let v = value;
+    if (v && typeof v === 'object') {
+      v = v.label ?? v.name ?? v.value ?? v.code ?? v.id ?? '';
+    }
+    return String(v == null ? '' : v)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
@@ -4690,8 +4694,9 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       'Not yet planned': 'Not Yet Planned',
       'At risk': 'At Risk',
       'Overdue': 'Past ETA',
-      'Partly received': 'Partly Received',
-      'Fully received': 'Fully Received',
+      'Received': 'Completed',
+      'Partly received': 'Partially Completed',
+      'Fully received': 'Completed',
       'Needs action': 'Needs Action',
       'Past ETA': 'Past ETA'
     };
@@ -4773,6 +4778,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     buyerFilter: '',
     segmentFilter: 'all',
     coverageModalOpen: false,
+    showAllDashboardVendors: false,
 
     vendorQuery: '',
     vendorPage: 1,
@@ -5222,9 +5228,31 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       if (query && !poSearchText(po).includes(query)) return;
 
       const summary = getPoSummary(po);
-      if (status && summary.status !== status) return;
-      if (bucket === 'Open POs' && summary.balance <= 0) return;
-      if (bucket && bucket !== 'Open POs' && orderCoverageBucket(po, summary) !== bucket) return;
+      if (status) {
+        if (status === 'Completed') { if (summary.balance > 0) return; }
+        else if (status === 'At risk') { if (!poIsAtRisk(po, summary)) return; }
+        else if (status === 'Not yet planned') {
+          const hasOpenReceipt = poHasOpenReceipt(po);
+          const planned = plannedUnitsForPo(po);
+          const shipped = shippedUnitsForPo(po);
+          const unplanned = unplannedUnitsForPo(po);
+          if (!(summary.balance > 0 && !hasOpenReceipt && !poIsAtRisk(po, summary) && planned <= 0 && shipped <= 0 && unplanned > 0)) return;
+        }
+        else if (status === 'Partially planned') {
+          const hasOpenReceipt = poHasOpenReceipt(po);
+          const planned = plannedUnitsForPo(po);
+          const shipped = shippedUnitsForPo(po);
+          const unplanned = unplannedUnitsForPo(po);
+          if (!(summary.balance > 0 && !poIsAtRisk(po, summary) && (planned > 0 || shipped > 0 || hasOpenReceipt) && unplanned > 0)) return;
+        }
+        else if (status === 'Planned') {
+          const unplanned = unplannedUnitsForPo(po);
+          if (!(summary.balance > 0 && !poIsAtRisk(po, summary) && unplanned <= 0)) return;
+        }
+        else if (summary.status !== status) return;
+      }
+      if (bucket === 'Open PO' && summary.balance <= 0) return;
+      if (bucket && bucket !== 'Open PO' && orderCoverageBucket(po, summary) !== bucket) return;
       rows.push({ po, summary });
     });
 
@@ -5418,12 +5446,13 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     });
 
     const vendors = vendorStats(rows);
-    const topVendors = vendors.slice(0, 8);
+    const showAllVendors = !!state.showAllDashboardVendors;
+    const visibleVendors = showAllVendors ? vendors : vendors.slice(0, 10);
 
     const coverageTotal = rows.length;
     const coveragePct = (value) => (coverageTotal ? (value / coverageTotal) * 100 : 0);
     const coverage = [
-      ['Received', totals.receivedPos, 'var(--chart-received)'],
+      ['Completed', totals.receivedPos, 'var(--chart-received)'],
       ['In Transit', totals.inTransitPos, 'var(--chart-transit)'],
       ['Planned', totals.plannedPos, 'var(--chart-planned)'],
       ['Not Yet Planned', totals.notYetPlannedPos, 'var(--chart-unplanned)'],
@@ -5464,7 +5493,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         <div class="grid home-kpis">
           <button class="card kp" data-action="open-open-orders">
             <b>${formatNumber(totals.openPos)}</b>
-            <span class="sub">Open POs</span>
+            <span class="sub">Open PO</span>
             <span class="sub">${esc(openValueLabel)}</span>
           </button>
           <button class="card kp" data-action="ship-on-way">
@@ -5481,36 +5510,20 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
             <span class="kp-flag">Needs planning</span>
             <b>${formatNumber(totals.notYetPlannedPos)}</b>
             <span class="sub">Not Yet Planned</span>
-            <span class="sub">${notYetPlannedPct}% of open POs</span>
+            <span class="sub">${notYetPlannedPct}% of open PO</span>
           </button>
         </div>
 
-        <section class="card coverage-card">
-          <div class="row">
-            <h2>Order Coverage <button type="button" class="info-icon" data-action="open-coverage" aria-label="Order coverage definition" aria-haspopup="dialog">i</button></h2>
-            <span class="sub"><b>${formatNumber(coverageTotal)}</b> POs · <b>${formatNumber(totals.openPos)}</b> open</span>
-          </div>
-          <div class="pipe" role="img" aria-label="Order coverage split across five PO segments">
-            ${coverage.map(([label, value, colour]) => value > 0
-              ? `<span style="width:${coveragePct(value)}%;background:${colour}" title="${attr(label)}: ${formatNumber(value)} POs"></span>`
-              : '').join('')}
-          </div>
-          <div class="coverage-legend">
-            ${coverage.map(([label, value, colour]) => `
-              <span><i style="background:${colour}"></i>${esc(label)} <b>${formatNumber(value)}</b> <span class="sub">${coveragePct(value).toFixed(1)}%</span></span>`).join('')}
-          </div>
-        </section>
-
         <section class="card vendors-card">
           <div class="row section-head">
-            <h2>Top 8 Vendors</h2>
-            <button class="s" data-action="vendors-all">View all vendors</button>
+            <h2>${showAllVendors ? 'All Vendors' : 'Top 10 Vendors'}</h2>
+            <button class="s" data-action="toggle-dashboard-vendors" title="${showAllVendors ? 'Show top 10 vendors' : 'Show all vendors'}" aria-label="${showAllVendors ? 'Show top 10 vendors' : 'Show all vendors'}" style="min-width:32px;padding:4px 8px;font-size:12px;line-height:1;display:inline-flex;align-items:center;gap:4px">${showAllVendors ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg><span>Top 10</span>' : 'All vendors'}</button>
           </div>
           <div class="sc">
             <table class="dashboard-table vendors-table">
-              <thead><tr><th>Vendor</th><th class="n">Open value</th><th class="n">Received %</th><th class="n">Needs Action</th><th>Next ETA</th></tr></thead>
+              <thead><tr><th>Vendor</th><th class="n">Open PO ($)</th><th class="n">Completed %</th><th class="n">Needs Action</th><th>Next ETA</th></tr></thead>
               <tbody>
-                ${topVendors.map((vendor) => `
+                ${visibleVendors.map((vendor) => `
                   <tr>
                     <td><b>${esc(vendor.vendor)}</b>${vendorName(vendor.vendor) ? `<span class="sub">${esc(vendorName(vendor.vendor))}</span>` : ''}${vendorCode(vendor.vendor) ? `<span class="sub">Code: ${esc(vendorCode(vendor.vendor))}</span>` : ''}</td>
                     <td class="n">$${formatValue(vendor.openValue)}</td>
@@ -5522,13 +5535,13 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
             </table>
           </div>
         </section>
-        ${state.coverageModalOpen ? renderCoverageModal({ coverageTotal, coverage }) : ''}
       </div>`;
   }
 
   function renderCoverageModal({ coverageTotal, coverage }) {
     const notes = {
-      Received: 'Every line is received in the export (balance is zero).',
+      Completed: 'Every line is completed in the export (balance is zero).',
+      Received: 'Every line is completed in the export (balance is zero).',
       'In transit': 'The PO has an open receipt, or some items are already on a shipped container.',
       'In Transit': 'The PO has an open receipt, or some items are already on a shipped container.',
       Planned: 'The remaining balance sits in Draft or Booked containers.',
@@ -5625,10 +5638,10 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           <thead>
             <tr>
               <th>Vendor</th>
-              <th class="n">POs</th>
-              <th class="n">Open POs</th>
-              <th class="n">Open value</th>
-              <th class="n">Received %</th>
+              <th class="n">PO</th>
+              <th class="n">Open PO</th>
+              <th class="n">Open PO ($)</th>
+              <th class="n">Completed %</th>
               <th class="n">Needs Action</th>
               <th>Next ETA</th>
             </tr>
@@ -5646,8 +5659,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
               </tr>`).join('')}
           </tbody>
         </table>
-      </div>
-      ${vendorPager(vendors.length, start, pageSize, pages)}`;
+      </div>`;
   }
 
   function updateVendorResults() {
@@ -5698,33 +5710,33 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
      ========================================================================= */
 
   function orderStatusLabel(status) {
-    return status === 'Overdue' ? 'Past ETA' : status;
+    const map = {
+      'Overdue': 'Past ETA',
+      'Received': 'Completed',
+      'Fully received': 'Completed',
+      'Partly received': 'Partially Completed'
+    };
+    return map[status] || status;
   }
 
   function availableOrderStatuses() {
-    const present = new Set(filteredOrders({ status: '' }).map(({ summary }) => summary.status));
-    if (state.statusFilter && !present.has(state.statusFilter)) state.statusFilter = '';
-    return PO_STATUSES.filter((status) => present.has(status));
+    return ['Completed', 'At risk', 'Not yet planned', 'Partially planned', 'Planned'];
   }
 
   function orderStatusOptionsMarkup(statuses) {
-    return `<option value="">All statuses</option>${statuses
-      .map((status) => `<option value="${attr(status)}"${state.statusFilter === status ? ' selected' : ''}>${esc(orderStatusLabel(status))}</option>`)
+    return `<option value="">All Statuses</option>${statuses
+      .map((status) => `<option value="${attr(status)}"${state.statusFilter === status ? ' selected' : ''}>${esc(status)}</option>`)
       .join('')}`;
   }
 
   function renderOrders() {
-    const portOptions = (DATA.ports || [])
-      .map((port) => `<option value="${attr(port)}"${state.portFilter === port ? ' selected' : ''}>${esc(port)}</option>`)
-      .join('');
-
     const statusOptions = orderStatusOptionsMarkup(availableOrderStatuses());
 
     return `
       ${renderHeader(
         'Purchase Orders',
         '',
-        `<div class="sub">${formatNumber(HEALTH.counts.posWithLines)} POs with lines in export · ${SEGMENT_LABELS[state.segmentFilter] || 'All segments'}</div>`
+        `<div class="sub">${formatNumber(HEALTH.counts.posWithLines)} PO with lines in export · ${SEGMENT_LABELS[state.segmentFilter] || 'All segments'}</div>`
       )}
 
       <div class="card row" style="justify-content:flex-start">
@@ -5735,10 +5747,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           value="${attr(state.searchQuery)}"
         >
         <select id="order-status">${statusOptions}</select>
-        <select id="order-port">
-          <option value="">All ports</option>
-          ${portOptions}
-        </select>
         <select id="order-page-size">
           <option value="25"${state.orderPageSize === 25 ? ' selected' : ''}>25 / page</option>
           <option value="50"${state.orderPageSize === 50 ? ' selected' : ''}>50 / page</option>
@@ -5746,7 +5754,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         </select>
         <label class="check" for="include-header-only">
           <input type="checkbox" id="include-header-only"${state.includeHeaderOnly ? ' checked' : ''}>
-          Include header-only POs (${formatNumber(HEALTH.counts.headerOnlyPos)})
+          Include header-only PO (${formatNumber(HEALTH.counts.headerOnlyPos)})
         </label>
         ${state.orderBucketFilter ? `
           <span class="row" style="gap:6px">
@@ -5780,7 +5788,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     const last = Math.min(rows.length, start + pageSize);
     return `
       <div class="row order-pager ${attr(position)}">
-        <span class="sub">Showing ${formatNumber(first)}–${formatNumber(last)} of ${formatNumber(rows.length)} POs · Page ${state.orderPage} of ${pages}</span>
+        <span class="sub">Showing ${formatNumber(first)}–${formatNumber(last)} of ${formatNumber(rows.length)} PO · Page ${state.orderPage} of ${pages}</span>
         <span class="row pager-buttons">
           <button class="s" data-action="page:1"${state.orderPage <= 1 ? ' disabled' : ''}>« First</button>
           <button class="s" data-action="page:${state.orderPage - 1}"${state.orderPage <= 1 ? ' disabled' : ''}>‹ Prev</button>
@@ -5822,11 +5830,10 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           <thead>
             <tr>
               <th>PO</th>
-              <th>VENDOR</th>
               <th>BUYER</th>
               <th class="n">LINES</th>
               <th class="n">ORDERED</th>
-              <th class="n">RECEIVED %</th>
+              <th class="n">COMPLETED %</th>
               <th class="n">PLANNED</th>
               <th class="n">BALANCE</th>
               <th class="n">UNPLANNED</th>
@@ -5841,10 +5848,10 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         </table>
       </div>` : `
       <div class="row" style="margin-bottom:8px">
-        <span class="sub">0 POs</span>
+        <span class="sub">0 PO</span>
         <span class="sub">Page 1 of 1</span>
       </div>
-      <div class="sub">No POs match the current filters.</div>`;
+      <div class="sub">No PO match the current filters.</div>`;
 
     if (previousScroll && host.querySelector) {
       const nextScrollHost = host.querySelector('.order-table-scroll');
@@ -5878,11 +5885,11 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     return `
       <tr class="lk" data-action="toggle:${attr(po.po)}">
         <td><b>${expanded ? '▾' : '▸'} ${esc(po.po)}</b>${tags.length ? ` ${tags.join(' ')}` : ''}</td>
-        <td>${esc(wrapperLabel(po.vendorId))}</td>
+
         <td title="${attr(purchaserTitle(po.purchaser))}">${esc(po.buyer || '—')}</td>
         <td class="n">${formatNumber(summary.lineCount)}</td>
         <td class="n">${formatNumber(summary.ordered)}</td>
-        <td class="n" title="Received is derived as ordered minus PO balance in this export">${summary.receivedPct == null ? '—' : `${summary.receivedPct.toFixed(0)}%`}</td>
+        <td class="n" title="Completed is derived as ordered minus PO balance in this export">${summary.receivedPct == null ? '—' : `${summary.receivedPct.toFixed(0)}%`}</td>
         <td class="n">${planned ? formatNumber(planned) : '—'}</td>
         <td class="n">${formatNumber(summary.balance)}</td>
         <td class="n" title="${hasOpenReceipt ? 'Open balance is covered by an open receipt' : shipped > 0 ? 'Open balance is partly or fully on shipped containers' : 'Open balance with no open receipt and some balance not planned'}">${hasOpenReceipt ? '<span class="sub">In Transit</span>' : unplanned > 0 ? `<span class="late">${formatNumber(unplanned)}</span>` : shipped > 0 ? '<span class="sub">In Transit</span>' : '0'}</td>
@@ -5908,7 +5915,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       ['Segment', SEGMENT_LABELS[po.segment] || po.segment || '—'],
       ['PO age', summary.ageDays == null ? '—' : `${formatNumber(summary.ageDays)} days`],
       ['PO value', formatValue(summary.totalValue)],
-      ['Open PO value', formatValue(summary.openValue)],
+      ['Open PO ($)', '$' + formatValue(summary.openValue)],
     ];
 
     const headerGrid = headerFields.map(([label, value]) => `
@@ -5935,7 +5942,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                   <th>INVOICE</th>
                   <th>STATUS</th>
                   <th>ETA</th>
-                  <th>RECEIVED</th>
+                  <th>COMPLETED</th>
                   <th>TRACKING / CONTAINER</th>
                   <th>TYPE</th>
                   <th>WAREHOUSE</th>
@@ -5968,7 +5975,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         <h3>Lines</h3>
         <div class="row detail-lines-header" style="margin-bottom:8px">
           <div class="sub">
-            Received is derived from ordered minus PO balance in this export. Planned is assigned to a draft or booked container. “In container” is on a container marked Shipped. “In transit” also includes open receipts.
+            Completed is derived from ordered minus PO balance in this export. Planned is assigned to a draft or booked container. “In container” is on a container marked Shipped. “In transit” also includes open receipts.
           </div>
           ${po.lines.length ? `<span class="sub">${formatNumber(po.lines.length)} lines · all shown; scroll the line table to review.</span>` : ''}
         </div>
@@ -6028,9 +6035,9 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
     poById.forEach((po) => {
       // Plan any open balance that is not already covered by an open receipt.
-      // This deliberately includes partially received POs: their remainder is
+      // This deliberately includes partially received PO: their remainder is
       // exactly the balance that gets forgotten. Includes all segments so the
-      // plan list matches the dashboard's at-risk / not-yet-planned POs.
+      // plan list matches the dashboard's at-risk / not-yet-planned PO.
       if (poHasOpenReceipt(po)) return;
       if (!poMatchesGlobal(po)) return;
 
@@ -7151,7 +7158,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           <div>${nameField}</div>
           <div><div class="field-label">Container type</div><div>${esc(containerRecordType(record))}</div></div>
           <div><div class="field-label">Vendors</div><div title="${attr(vendors.join(', '))}">${compactTextList(vendors)}</div></div>
-          <div><div class="field-label">POs inside</div><div>${renderContainerPos(pos)}</div></div>
+          <div><div class="field-label">PO Inside</div><div>${renderContainerPos(pos)}</div></div>
           <div><div class="field-label">Port</div><div>${esc(details.port || '—')}</div></div>
           <div><div class="field-label">Sailing date</div><div>${sailing ? formatDate(sailing) : '—'}</div></div>
           <div><div class="field-label">ETA</div><div>${details.eta ? formatDate(details.eta) : '—'}</div></div>
@@ -7321,7 +7328,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         <div class="row">
           <div>
             <h3>Contents</h3>
-            <div class="sub">${formatNumber(summary.poCount)} POs, ${formatNumber(summary.lineCount)} lines, ${formatNumber(summary.balanceLeft)} with balance left, ${formatNumber(summary.notPlanned)} not planned.</div>
+            <div class="sub">${formatNumber(summary.poCount)} PO, ${formatNumber(summary.lineCount)} lines, ${formatNumber(summary.balanceLeft)} with balance left, ${formatNumber(summary.notPlanned)} not planned.</div>
           </div>
           ${statusKey === 'booked' ? '<span class="tag wn">Booked · confirm shipment when ready</span>' : ''}
         </div>
@@ -7375,7 +7382,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         <div class="row">
           <div>
             <h3>Contents</h3>
-            <div class="sub">${formatNumber(pos.length)} matched POs, ${formatNumber(group.receipts.length)} vendor shipments. Real shipment contents are not in the export.</div>
+            <div class="sub">${formatNumber(pos.length)} matched PO, ${formatNumber(group.receipts.length)} vendor shipments. Real shipment contents are not in the export.</div>
           </div>
           ${renderTag('wn', 'Contents are not in the export')}
         </div>
@@ -7440,7 +7447,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                 <th>PO</th>
                 <th>VENDOR</th>
                 <th>ETA</th>
-                <th>RECEIVED</th>
+                <th>COMPLETED</th>
                 <th>STATUS</th>
               </tr>
             </thead>
@@ -7570,7 +7577,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
             <label class="cf"><span>ETA</span><input data-vd="eta" type="date" value="${attr(details.eta || '')}"></label>
             <label class="cf"><span>Warehouse</span><input data-vd="warehouse" type="text" value="${attr(details.warehouse || '')}" placeholder="Destination warehouse"></label>
           </div>
-          <label class="cf"><span>Notes</span><textarea data-vd="notes" rows="3" placeholder="Delays, partial shipment, documents, other POs in the same container…">${esc(details.notes || '')}</textarea></label>
+          <label class="cf"><span>Notes</span><textarea data-vd="notes" rows="3" placeholder="Delays, partial shipment, documents, other PO in the same container…">${esc(details.notes || '')}</textarea></label>
           <div class="row">
             <span class="sub">${details.updatedAt ? `Last saved ${formatDateTime(details.updatedAt)}` : 'Not edited yet'}</span>
             <button class="p" type="submit">Save details</button>
@@ -8073,123 +8080,140 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
   }
 
   function renderRealContainerRow(group) {
-    const expanded = state.expandedContainerGroups.has(group.key);
     const vendors = realGroupVendors(group);
     const pos = realGroupPos(group);
     const eta = realGroupEta(group);
     const status = realGroupStatus(group);
-    const trackingTag = group.isContainer
-      ? ''
-      : renderTag('wn', 'LCL / carrier reference', 'This receipt export value is not a standard container number.');
+    const expanded = state.expandedContainerGroups.has(group.key);
     const shared = group.receipts.length > 1;
+    const vendorLabel = vendors.length ? vendors.join(', ') : '-';
+    const poLabel = pos.length ? pos.join(', ') : '-';
+    const asText = (v) => {
+      if (v == null) return '';
+      if (typeof v === 'string' || typeof v === 'number') return String(v);
+      if (typeof v === 'object') return String(v.name || v.label || v.value || v.code || v.id || '');
+      return String(v);
+    };
+    const typeLabel = Array.from(new Set(group.receipts.map((r) => asText(r.type)).filter(Boolean))).join(', ') || '-';
+    const port = asText(group.receipts.map((r) => r.port).find(Boolean)) || '-';
+    const sailing = asText(group.receipts.map((r) => r.etdDate || r.loadingDate || r.sailingDate || '').find(Boolean)) || '';
+    const warehouseReceipt = group.receipts.find((r) => r.warehouse || r.whLocation) || group.receipts[0] || {};
+    const wh = renderWarehouse(warehouseReceipt);
+    const detailRows = group.receipts.map((receipt) => `
+                <tr>
+                  <td class="mono">${esc(receipt.invoiceNo || '-')}</td>
+                  <td>${receipt.matchPo ? `<a href="#orders" data-action="openpo:${attr(receipt.matchPo)}"><b>${esc(receipt.matchPo)}</b></a>` : '<span class="sub">-</span>'}</td>
+                  <td>${esc(receipt.vendorId || '-')}</td>
+                  <td>${esc(receipt.type || '-')}</td>
+                  <td>${esc(receipt.port || '-')}</td>
+                  <td>${receipt.etaDate ? formatDate(receipt.etaDate) : '<span class="sub">-</span>'}</td>
+                  <td>${renderReceiptReceivedDate(receipt, 'Not yet')}</td>
+                  <td>${renderReceiptStatusTag(receipt)}</td>
+                  <td>${esc(receipt.reference || '-')}</td>
+                </tr>`).join('');
 
     return `
-      <div class="ship-group">
-        <div class="ship-group-head">
-          <button class="ship-group-open" data-action="open-container:${attr(group.key)}">
-            <span class="ship-group-name">
-              <b>Container ${esc(group.label)}</b>
-              ${trackingTag}
-              <span class="sub">${formatNumber(group.receipts.length)} vendor shipment${group.receipts.length === 1 ? '' : 's'} · ${formatNumber(pos.length)} PO${pos.length === 1 ? '' : 's'}${vendors.length ? ` · ${esc(vendors.slice(0, 2).join(', '))}${vendors.length > 2 ? ` +${vendors.length - 2}` : ''}` : ''}</span>
-            </span>
-            <span class="ship-group-eta">${eta ? formatDate(eta) : 'No ETA'}</span>
-            ${shared ? renderTag('info', `Shared · ${formatNumber(group.receipts.length)}`) : ''}
-            ${renderTag(tagVariantForStatus(status), receiptStatusLabel(status))}
+      <tr class="lk${expanded ? ' is-expanded' : ''}" data-action="open-container:${attr(group.key)}" style="${expanded ? 'background:#F8FAFC;' : ''}">
+        <td>
+          <b>${esc(group.label)}</b>
+          ${group.isContainer ? '' : `<div class="sub">LCL / carrier reference</div>`}
+        </td>
+        <td>${esc(typeLabel)}</td>
+        <td title="${attr(poLabel)}">${esc(pos.length ? (pos.slice(0,2).join(', ') + (pos.length > 2 ? ` +${pos.length - 2}` : '')) : '-')}</td>
+        <td>${esc(port || '-')}</td>
+        <td>${sailing ? formatDate(sailing) : '<span class="sub">-</span>'}</td>
+        <td>${eta ? `${formatDate(eta)}<div class="sub">${esc(relativeEta(eta))}</div>` : '<span class="sub">-</span>'}</td>
+        <td title="${attr(wh.title || '')}">${esc(wh.label || '-')}</td>
+        <td>
+          <button class="s sm" data-action="toggle-container-group:${attr(group.key)}" aria-label="${expanded ? 'Hide' : 'Show'} vendor shipments" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;min-width:0;white-space:nowrap">
+            <span>${formatNumber(group.receipts.length)} shipment${group.receipts.length === 1 ? '' : 's'}</span>
+            <span aria-hidden="true" style="font-size:11px;line-height:1">${expanded ? '&#9652;' : '&#9662;'}</span>
           </button>
-          <button class="s ship-expand-btn" data-action="toggle-container-group:${attr(group.key)}" aria-expanded="${expanded}">
-            ${expanded ? '▾ Hide shipments' : '▸ Show shipments'}
-          </button>
-        </div>
-        ${expanded ? `
-          <div class="sc">
-            <table class="compact-table">
-              <thead>
-                <tr>
-                  <th>INVOICE</th>
-                  <th>PO</th>
-                  <th>VENDOR</th>
-                  <th>ETA</th>
-                  <th>RECEIVED</th>
-                  <th>STATUS</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${group.receipts.map((receipt) => `
-                  <tr>
-                    <td class="mono">${esc(receipt.invoiceNo)}<div class="sub">${esc(receipt.type || '—')}</div></td>
-                    <td>${receipt.matchPo ? `<a href="#orders" data-action="openpo:${attr(receipt.matchPo)}"><b>${esc(receipt.matchPo)}</b></a>` : '<span class="sub">No matching PO</span>'}</td>
-                    <td>${esc(receipt.vendorId || '—')}</td>
-                    <td>${receipt.etaDate ? `${formatDate(receipt.etaDate)}<div class="sub">${esc(relativeEta(receipt.etaDate))}</div>` : '—'}</td>
-                    <td>${renderReceiptReceivedDate(receipt, 'Not yet')}</td>
-                    <td>${renderReceiptStatusTag(receipt)}</td>
-                  </tr>`).join('')}
-              </tbody>
-            </table>
-          </div>` : ''}
-      </div>`;
+        </td>
+      </tr>
+      ${expanded ? `<tr class="container-detail-row">
+        <td colspan="8" style="padding:0;border-top:0;background:#F3F6FA">
+          <div style="margin:0 10px 10px 10px;border:1px solid #D9E1EA;border-top:0;border-radius:0 0 10px 10px;background:#F8FAFC;padding:12px 14px;box-shadow:inset 4px 0 0 #B91C1C">
+            <div class="row" style="justify-content:space-between;margin-bottom:8px">
+              <div><b style="font-size:13px">Vendor Shipments</b> <span class="sub">(${formatNumber(group.receipts.length)})</span></div>
+              <span class="sub">Click row to open full container details</span>
+            </div>
+            <div class="sc">
+              <table class="compact-table" style="margin:0;background:#fff">
+                <thead><tr><th>INVOICE</th><th>PO</th><th>VENDOR</th><th>TYPE</th><th>PORT</th><th>ETA</th><th>COMPLETED</th><th>STATUS</th><th>REFERENCE</th></tr></thead>
+                <tbody>${detailRows || '<tr><td colspan="9" class="sub">No shipment details.</td></tr>'}</tbody>
+              </table>
+            </div>
+          </div>
+        </td>
+      </tr>` : ''}`;
   }
 
   function renderPlannerContainerRow(container) {
     const statusKey = containerStatusKey(container);
-    const status = CONTAINER_STATUSES[statusKey];
+    const status = CONTAINER_STATUSES[statusKey] || { label: container.status || 'Unknown', variant: '' };
     const vendors = plannerContainerVendors(container);
     const pos = plannerContainerPos(container);
-    const eta = vendorDetailsFor({ kind: 'planner', key: container.id, container }).eta;
+    const asText = (v) => {
+      if (v == null) return '';
+      if (typeof v === 'string' || typeof v === 'number') return String(v);
+      if (typeof v === 'object') return String(v.name || v.label || v.value || v.code || v.id || '');
+      return String(v);
+    };
+    const details = vendorDetailsFor({ kind: 'planner', key: container.id, container });
+    const eta = asText(details.eta || container.etaDate || '');
+    const sailing = asText(details.etd || container.etdDate || container.sailingDate || '');
+    const port = asText(details.port || container.port || '') || '-';
+    const warehouse = asText(details.warehouse || container.warehouse || '') || '-';
+    const expanded = state.expandedContainerGroups.has(container.id);
+    const vendorLabel = vendors.length ? vendors.join(', ') : '-';
+    const poLabel = pos.length ? pos.map((p) => p.po).join(', ') : '-';
+    const allocations = (container.allocations || []).map((a) => {
+      const po = poById.get(a.po);
+      const line = po ? po.lines.find((l) => l.lineNo === a.lineNo) : null;
+      const name = line ? line.itemName : (a.itemName || a.lineNo);
+      return `<tr><td><b>${esc(a.po)}</b></td><td class="mono">${esc(a.lineNo || '-')}</td><td>${esc(name || '-')}</td><td class="n">${formatNumber(a.units || 0)}</td></tr>`;
+    }).join('');
+    const lineCount = (container.allocations || []).length;
+
     return `
-      <div class="ship-group">
-        <div class="ship-group-head">
-          <button class="ship-group-open" data-action="open-container:${attr(container.id)}">
-            <span class="ship-group-name">
-              <b>${esc(container.name)}</b>
-              <span class="sub">${esc(container.type)} · ${formatNumber(vendors.length)} vendor${vendors.length === 1 ? '' : 's'} · ${formatNumber(pos.length)} PO${pos.length === 1 ? '' : 's'} · ${formatNumber(containerUnits(container))} items</span>
-            </span>
-            <span class="ship-group-eta">${eta ? formatDate(eta) : 'No ETA'}</span>
-            ${renderTag(status.variant, status.label)}
+      <tr class="lk${expanded ? ' is-expanded' : ''}" data-action="open-container:${attr(container.id)}" style="${expanded ? 'background:#F8FAFC;' : ''}">
+        <td>
+          <b>${esc(container.name)}</b>
+          <div class="sub">${formatNumber(containerUnits(container))} items</div>
+        </td>
+        <td>${esc(container.type || '-')}</td>
+        <td title="${attr(poLabel)}">${esc(pos.length ? (pos.slice(0,2).map((p)=>p.po).join(', ') + (pos.length > 2 ? ` +${pos.length - 2}` : '')) : '-')}</td>
+        <td>${esc(port || '-')}</td>
+        <td>${sailing ? formatDate(sailing) : '<span class="sub">-</span>'}</td>
+        <td>${eta ? `${formatDate(eta)}<div class="sub">${esc(relativeEta(eta))}</div>` : '<span class="sub">-</span>'}</td>
+        <td>${esc(warehouse || '-')}</td>
+        <td>
+          <button class="s sm" data-action="toggle-container-group:${attr(container.id)}" aria-label="${expanded ? 'Hide' : 'Show'} vendor shipments" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;min-width:0;white-space:nowrap">
+            <span>${formatNumber(lineCount)} line${lineCount === 1 ? '' : 's'}</span>
+            <span aria-hidden="true" style="font-size:11px;line-height:1">${expanded ? '&#9652;' : '&#9662;'}</span>
           </button>
-        </div>
-      </div>`;
-  }
-
-  function renderUntrackedReceipts(view) {
-    const query = String(state.containersQuery || '').trim().toLowerCase();
-    const groups = realContainerGroups().filter((group) => group.isBlank
-      && (view === 'arrived' ? realGroupReceived(group) : !realGroupReceived(group))
-      && (!state.containersType || group.receipts.some((receipt) => receipt.type === state.containersType))
-      && realGroupMatchesStatus(group, state.containersStatus)
-      && (!state.vendorFilter || group.receipts.some((receipt) => receipt.vendorId === state.vendorFilter))
-      && (!state.buyerFilter || group.receipts.some((receipt) => receipt.poRef && receipt.poRef.buyer === state.buyerFilter))
-      && (!query || realGroupSearchText(group).includes(query)));
-    if (!groups.length) return '';
-
-    return `
-      <section class="card untracked-receipts">
-        <div class="row">
-          <div>
-            <h2>Receipts Without A Real Tracking Number</h2>
-            <div class="sub">Kept from the receipt export, with any order note preserved as a reference. They are receipts, not containers, so they are excluded from the container counts.</div>
+        </td>
+      </tr>
+      ${expanded ? `<tr class="container-detail-row">
+        <td colspan="8" style="padding:0;border-top:0;background:#F3F6FA">
+          <div style="margin:0 10px 10px 10px;border:1px solid #D9E1EA;border-top:0;border-radius:0 0 10px 10px;background:#F8FAFC;padding:12px 14px;box-shadow:inset 4px 0 0 #B91C1C">
+            <div class="row" style="justify-content:space-between;margin-bottom:8px">
+              <div><b style="font-size:13px">Container Contents</b> <span class="sub">(${formatNumber(lineCount)} lines)</span></div>
+              <span class="sub">Click row to open full container details</span>
+            </div>
+            <div class="sc">
+              <table class="compact-table" style="margin:0;background:#fff">
+                <thead><tr><th>PO</th><th>ITEM</th><th>DESCRIPTION</th><th class="n">UNITS</th></tr></thead>
+                <tbody>${allocations || '<tr><td colspan="4" class="sub">No allocations.</td></tr>'}</tbody>
+              </table>
+            </div>
           </div>
-          ${renderTag('wn', `${formatNumber(groups.reduce((sum, group) => sum + group.receipts.length, 0))} receipts`)}
-        </div>
-        <div class="sc">
-          <table class="compact-table">
-            <thead><tr><th>INVOICE</th><th>PO</th><th>VENDOR</th><th>ETA</th><th>RECEIVED</th><th>STATUS</th></tr></thead>
-            <tbody>
-              ${groups.flatMap((group) => group.receipts.map((receipt) => `
-                <tr>
-                  <td class="mono">${esc(receipt.invoiceNo)}<div class="sub">${esc(receipt.type || '—')}</div>${receipt.reference ? `<div class="sub">Reference: ${esc(receipt.reference)}</div>` : ''}</td>
-                  <td>${receipt.matchPo ? `<a href="#orders" data-action="openpo:${attr(receipt.matchPo)}"><b>${esc(receipt.matchPo)}</b></a>` : '<span class="sub">No matching PO</span>'}</td>
-                  <td>${esc(receipt.vendorId || '—')}</td>
-                  <td>${receipt.etaDate ? `${formatDate(receipt.etaDate)}<div class="sub">${esc(relativeEta(receipt.etaDate))}</div>` : '—'}</td>
-                  <td>${renderReceiptReceivedDate(receipt, 'Not yet')}</td>
-                  <td>${renderReceiptStatusTag(receipt)}</td>
-                </tr>`)).join('')}
-            </tbody>
-          </table>
-        </div>
-      </section>`;
+        </td>
+      </tr>` : ''}`;
   }
 
-  function renderContainersList(view) {
+function renderContainersList(view) {
     const allRows = filteredContainerRows(view);
     const pageSize = state.containersPageSize;
     const pages = Math.max(1, Math.ceil(allRows.length / pageSize));
@@ -8202,29 +8226,45 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
     return `
       <div class="row" style="margin-bottom:8px">
-        <span class="sub">${formatNumber(allRows.length)} container${allRows.length === 1 ? '' : 's'} · ${formatNumber(shared)} shared · ${formatNumber(receiptsOnPage)} vendor shipment${receiptsOnPage === 1 ? '' : 's'} on this page</span>
+        <span class="sub">${formatNumber(allRows.length)} container${allRows.length === 1 ? '' : 's'} ? ${formatNumber(shared)} shared ? ${formatNumber(receiptsOnPage)} vendor shipment${receiptsOnPage === 1 ? '' : 's'} on this page</span>
         <span class="row" style="gap:6px">
-          <button class="s" data-action="containers-expand-all"${pageRows.some((row) => row.kind === 'real') ? '' : ' disabled'}>Expand all</button>
+          <button class="s" data-action="containers-expand-all"${pageRows.length ? '' : ' disabled'}>Expand all</button>
           <button class="s" data-action="containers-collapse-all"${state.expandedContainerGroups.size ? '' : ' disabled'}>Collapse all</button>
         </span>
       </div>
 
       ${pageRows.length ? `
-        <div class="ship-groups">
-          ${pageRows.map((row) => row.kind === 'planner' ? renderPlannerContainerRow(row.container) : renderRealContainerRow(row.group)).join('')}
+        <div class="card" style="padding:0;overflow:hidden">
+          <div class="sc">
+            <table class="planner-allocation-table">
+              <thead>
+                <tr>
+                  <th>CONTAINER ID / TRACKING NO.</th>
+                  <th>CONTAINER TYPE</th>
+                  <th>PO INSIDE</th>
+                  <th>PORT</th>
+                  <th>SAILING DATE</th>
+                  <th>ETA</th>
+                  <th>WAREHOUSE</th>
+                  <th>VENDOR SHIPMENTS</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${pageRows.map((row) => row.kind === 'planner' ? renderPlannerContainerRow(row.container) : renderRealContainerRow(row.group)).join('')}
+              </tbody>
+            </table>
+          </div>
         </div>
         <div class="row" style="margin-top:10px">
-          <span class="sub">Showing ${formatNumber(start + 1)}–${formatNumber(Math.min(allRows.length, start + pageSize))} of ${formatNumber(allRows.length)} rows</span>
+          <span class="sub">Showing ${formatNumber(start + 1)}-${formatNumber(Math.min(allRows.length, start + pageSize))} of ${formatNumber(allRows.length)} rows</span>
           <span class="row" style="gap:6px">
-            <button class="s" data-action="containers-page:1"${state.containersPage <= 1 ? ' disabled' : ''}>« First</button>
-            <button class="s" data-action="containers-page:${state.containersPage - 1}"${state.containersPage <= 1 ? ' disabled' : ''}>‹ Prev</button>
+            <button class="s" data-action="containers-page:1"${state.containersPage <= 1 ? ' disabled' : ''}>First</button>
+            <button class="s" data-action="containers-page:${state.containersPage - 1}"${state.containersPage <= 1 ? ' disabled' : ''}>Prev</button>
             ${paginationButtons(pages, state.containersPage, 'containers-page')}
-            <button class="s" data-action="containers-page:${state.containersPage + 1}"${state.containersPage >= pages ? ' disabled' : ''}>Next ›</button>
-            <button class="s" data-action="containers-page:${pages}"${state.containersPage >= pages ? ' disabled' : ''}>Last »</button>
+            <button class="s" data-action="containers-page:${state.containersPage + 1}"${state.containersPage >= pages ? ' disabled' : ''}>Next</button>
+            <button class="s" data-action="containers-page:${pages}"${state.containersPage >= pages ? ' disabled' : ''}>Last</button>
           </span>
-        </div>` : '<div class="card sub">No containers match the current filters.</div>'}
-      ${renderUntrackedReceipts(view)}
-    `;
+        </div>` : `<div class="sub">No containers match these filters.</div>`}`;
   }
 
   function renderContainersShipments(view) {
@@ -9255,13 +9295,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         ${groups}
       </nav>
       <div class="sp"></div>
-      <a class="nav-item nav-back-link dis" href="#" aria-label="Back to Ariel Analytics" data-tooltip="Back to Ariel Analytics" tabindex="-1" aria-disabled="true">
-        <span class="nav-icon-wrap">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path><path d="M9 12h10"></path></svg>
-        </span>
-        <span class="nav-label">Back To Ariel Analytics</span>
-        <span class="nav-tooltip" aria-hidden="true">Back To Ariel Analytics</span>
-      </a>`;
+      `;
   }
 
   const VIEWS = {
@@ -9416,8 +9450,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
     if (viewKey === 'orders') {
       updateOrderTable();
-      const portSelect = document.getElementById('order-port');
-      if (portSelect) portSelect.value = state.portFilter;
     }
 
     if (viewKey === 'containers') {
@@ -9791,7 +9823,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       case 'open-open-orders':
         state.searchQuery = '';
         state.statusFilter = '';
-        state.orderBucketFilter = 'Open POs';
+        state.orderBucketFilter = 'Open PO';
         state.portFilter = '';
         state.includeHeaderOnly = false;
         state.orderPage = 1;
@@ -9907,6 +9939,11 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         setView('vendors');
         break;
 
+      case 'toggle-dashboard-vendors':
+        state.showAllDashboardVendors = !state.showAllDashboardVendors;
+        render();
+        break;
+
       case 'vendor-page':
         state.vendorPage = Number(args[0]) || 1;
         updateVendorResults();
@@ -9949,7 +9986,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
       case 'openpo': {
         const po = args[0] ? poById.get(args[0]) : null;
-        // Container/receipt links can include Other/Domestic POs. If the link
+        // Container/receipt links can include Other/Domestic PO. If the link
         // points outside the current segment, move to that PO's segment so
         // the explicit navigation never lands on an empty order list.
         if (po && state.segmentFilter !== 'all' && po.segment !== state.segmentFilter) {
