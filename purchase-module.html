@@ -8080,20 +8080,20 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
   }
 
   function renderRealContainerRow(group) {
-    const vendors = realGroupVendors(group);
-    const pos = realGroupPos(group);
-    const eta = realGroupEta(group);
-    const status = realGroupStatus(group);
+    const asText = (v) => {
+      if (v == null) return '';
+      if (typeof v === 'string' || typeof v === 'number') return String(v);
+      if (typeof v === 'object') return String(v.name || v.label || v.value || v.code || v.id || v.po || v.vendor || v.vendorId || '');
+      return String(v);
+    };
+    const vendors = realGroupVendors(group).map(asText).filter(Boolean);
+    const pos = realGroupPos(group).map(asText).filter(Boolean);
+    const eta = asText(realGroupEta(group));
+    const status = asText(realGroupStatus(group)) || 'Unknown';
     const expanded = state.expandedContainerGroups.has(group.key);
     const shared = group.receipts.length > 1;
     const vendorLabel = vendors.length ? vendors.join(', ') : '-';
     const poLabel = pos.length ? pos.join(', ') : '-';
-    const asText = (v) => {
-      if (v == null) return '';
-      if (typeof v === 'string' || typeof v === 'number') return String(v);
-      if (typeof v === 'object') return String(v.name || v.label || v.value || v.code || v.id || '');
-      return String(v);
-    };
     const typeLabel = Array.from(new Set(group.receipts.map((r) => asText(r.type)).filter(Boolean))).join(', ') || '-';
     const port = asText(group.receipts.map((r) => r.port).find(Boolean)) || '-';
     const sailing = asText(group.receipts.map((r) => r.etdDate || r.loadingDate || r.sailingDate || '').find(Boolean)) || '';
@@ -8125,10 +8125,10 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         <td>${eta ? `${formatDate(eta)}<div class="sub">${esc(relativeEta(eta))}</div>` : '<span class="sub">-</span>'}</td>
         <td title="${attr(wh.title || '')}">${esc(wh.label || '-')}</td>
         <td>
-          <button class="s sm" data-action="toggle-container-group:${attr(group.key)}" aria-label="${expanded ? 'Hide' : 'Show'} vendor shipments" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;min-width:0;white-space:nowrap">
+          ${group.receipts.length > 0 ? `<button class="s sm" data-action="toggle-container-group:${attr(group.key)}" aria-label="${expanded ? 'Hide' : 'Show'} vendor shipments" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;min-width:0;white-space:nowrap">
             <span>${formatNumber(group.receipts.length)} shipment${group.receipts.length === 1 ? '' : 's'}</span>
             <span aria-hidden="true" style="font-size:11px;line-height:1">${expanded ? '&#9652;' : '&#9662;'}</span>
-          </button>
+          </button>` : '<span class="sub">-</span>'}
         </td>
       </tr>
       ${expanded ? `<tr class="container-detail-row">
@@ -8152,7 +8152,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
   function renderPlannerContainerRow(container) {
     const statusKey = containerStatusKey(container);
     const status = CONTAINER_STATUSES[statusKey] || { label: container.status || 'Unknown', variant: '' };
-    const vendors = plannerContainerVendors(container);
+    const vendors = plannerContainerVendors(container).map((v) => (v && typeof v === 'object' ? (v.name || v.label || v.value || v.code || v.id || v.vendor || '') : v)).filter(Boolean);
     const pos = plannerContainerPos(container);
     const asText = (v) => {
       if (v == null) return '';
@@ -8166,8 +8166,8 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     const port = asText(details.port || container.port || '') || '-';
     const warehouse = asText(details.warehouse || container.warehouse || '') || '-';
     const expanded = state.expandedContainerGroups.has(container.id);
-    const vendorLabel = vendors.length ? vendors.join(', ') : '-';
-    const poLabel = pos.length ? pos.map((p) => p.po).join(', ') : '-';
+    const vendorLabel = vendors.length ? vendors.map((v)=>asText(v)).join(', ') : '-';
+    const poLabel = pos.length ? pos.map((p) => asText((p && typeof p === 'object') ? (p.po || p) : p)).join(', ') : '-';
     const allocations = (container.allocations || []).map((a) => {
       const po = poById.get(a.po);
       const line = po ? po.lines.find((l) => l.lineNo === a.lineNo) : null;
@@ -8183,16 +8183,16 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           <div class="sub">${formatNumber(containerUnits(container))} items</div>
         </td>
         <td>${esc(container.type || '-')}</td>
-        <td title="${attr(poLabel)}">${esc(pos.length ? (pos.slice(0,2).map((p)=>p.po).join(', ') + (pos.length > 2 ? ` +${pos.length - 2}` : '')) : '-')}</td>
+        <td title="${attr(poLabel)}">${esc(pos.length ? (pos.slice(0,2).map((p)=>asText((p && typeof p === 'object') ? (p.po || p) : p)).join(', ') + (pos.length > 2 ? ` +${pos.length - 2}` : '')) : '-')}</td>
         <td>${esc(port || '-')}</td>
         <td>${sailing ? formatDate(sailing) : '<span class="sub">-</span>'}</td>
         <td>${eta ? `${formatDate(eta)}<div class="sub">${esc(relativeEta(eta))}</div>` : '<span class="sub">-</span>'}</td>
         <td>${esc(warehouse || '-')}</td>
         <td>
-          <button class="s sm" data-action="toggle-container-group:${attr(container.id)}" aria-label="${expanded ? 'Hide' : 'Show'} vendor shipments" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;min-width:0;white-space:nowrap">
+          ${lineCount > 0 ? `<button class="s sm" data-action="toggle-container-group:${attr(container.id)}" aria-label="${expanded ? 'Hide' : 'Show'} vendor shipments" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;min-width:0;white-space:nowrap">
             <span>${formatNumber(lineCount)} line${lineCount === 1 ? '' : 's'}</span>
             <span aria-hidden="true" style="font-size:11px;line-height:1">${expanded ? '&#9652;' : '&#9662;'}</span>
-          </button>
+          </button>` : '<span class="sub">-</span>'}
         </td>
       </tr>
       ${expanded ? `<tr class="container-detail-row">
@@ -8226,7 +8226,7 @@ function renderContainersList(view) {
 
     return `
       <div class="row" style="margin-bottom:8px">
-        <span class="sub">${formatNumber(allRows.length)} container${allRows.length === 1 ? '' : 's'} ? ${formatNumber(shared)} shared ? ${formatNumber(receiptsOnPage)} vendor shipment${receiptsOnPage === 1 ? '' : 's'} on this page</span>
+        <span class="sub">${formatNumber(allRows.length)} container${allRows.length === 1 ? '' : 's'}</span>
         <span class="row" style="gap:6px">
           <button class="s" data-action="containers-expand-all"${pageRows.length ? '' : ' disabled'}>Expand all</button>
           <button class="s" data-action="containers-collapse-all"${state.expandedContainerGroups.size ? '' : ' disabled'}>Collapse all</button>
