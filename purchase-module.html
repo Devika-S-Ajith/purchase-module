@@ -7599,7 +7599,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     const counts = containerViewCounts();
     const views = [
       ['plan', 'Plan'],
-      ['water', 'In transit'],
+      ['water', 'In Transit'],
       ['arrived', 'Arrived'],
     ];
     const detailId = currentContainerDetailId();
@@ -7616,7 +7616,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       </div>
       ${isPlan && !detailId ? `
         <div class="tb-view-actions">
-          <button class="p s" data-action="open-add-container">+ Add container</button>
+          <button class="p s" data-action="open-add-container">+ Add Container</button>
         </div>` : ''}`;
   }
 
@@ -7929,10 +7929,9 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         <form id="planner-add-container-form" class="modal-card planner-add-container-modal" role="dialog" aria-modal="true" aria-labelledby="planner-add-container-title">
           <div class="modal-head">
             <div>
-              <h2 id="planner-add-container-title">+ Add Container</h2>
-              <div class="sub">Create a new Draft container. Existing allocations are not changed.</div>
-            </div>
-            <button type="button" class="modal-close" data-action="close-add-container" aria-label="Close add container">×</button>
+              <h2 id="planner-add-container-title">Add Container</h2>
+                          </div>
+            <button type="button" class="modal-close" data-action="close-add-container" aria-label="Close Add Container">×</button>
           </div>
           <label class="field-label" for="planner-add-container-name">Container name or tracking number</label>
           <input id="planner-add-container-name" name="containerName" type="text" placeholder="e.g. TCLU1234567 or Container 4" autocomplete="off">
