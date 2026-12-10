@@ -4187,6 +4187,79 @@ button.icon-btn .ico, .icon-btn .ico { width: 16px; height: 16px; display: block
   .po-row-chevron { transition: none; }
 }
 
+
+/* Dashboard quick access */
+.qa-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: -2px 0 14px;
+  flex-wrap: wrap;
+}
+.qa-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6B7280;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.qa-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.qa-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line, #E1E4EA);
+  border-radius: 10px;
+  background: #FAFAFA;
+  color: #374151;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+  flex: 0 0 auto;
+}
+.qa-link:hover {
+  background: var(--brand-tint, #FBF1F2);
+  border-color: #E7C9CC;
+  color: var(--brand, #C81E2C);
+}
+.qa-link:focus-visible {
+  outline: 2px solid rgba(200,30,44,.22);
+  outline-offset: 2px;
+}
+.qa-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--brand, #C81E2C);
+  flex: 0 0 auto;
+}
+.qa-icon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+.qa-text { white-space: nowrap; }
+@media (max-width: 700px) {
+  .qa-strip { align-items: flex-start; gap: 8px; }
+  .qa-label { width: 100%; }
+  .qa-row { width: 100%; }
+  .qa-link { flex: 1 1 calc(50% - 10px); justify-content: flex-start; }
+}
+@media (max-width: 420px) {
+  .qa-link { flex: 1 1 100%; }
+}
 </style>
 </head>
 <body>
@@ -5350,6 +5423,28 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     return `
       <div class="dashboard">
         ${renderHeader('Purchasing dashboard')}
+
+        <div class="qa-strip" aria-label="Quick access">
+          <span class="qa-label">Quick Access</span>
+          <div class="qa-row">
+            <a class="qa-link" href="#orders">
+              <span class="qa-icon" aria-hidden="true">${navIcon('orders')}</span>
+              <span class="qa-text">Purchase Orders</span>
+            </a>
+            <a class="qa-link" href="#containers">
+              <span class="qa-icon" aria-hidden="true">${navIcon('containers')}</span>
+              <span class="qa-text">Containers</span>
+            </a>
+            <a class="qa-link" href="#followup">
+              <span class="qa-icon" aria-hidden="true">${navIcon('followup')}</span>
+              <span class="qa-text">Follow-ups</span>
+            </a>
+            <a class="qa-link" href="#vendors">
+              <span class="qa-icon" aria-hidden="true">${navIcon('vendors')}</span>
+              <span class="qa-text">Vendors</span>
+            </a>
+          </div>
+        </div>
 
         <div class="grid home-kpis">
           <button class="card kp" data-action="open-open-orders">
@@ -9014,15 +9109,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
      ========================================================================= */
 
   const NAVIGATION = [
-    ['OVERVIEW', [['home', 'Dashboard']]],
-    ['ACT', [
-      ['followup', 'Follow-ups'],
-      ['containers', 'Containers'],
-    ]],
-    ['ORDERS', [
-      ['orders', 'Purchase orders'],
-      ['vendors', 'Vendors'],
-    ]],
+    ['OVERVIEW', [['home', 'Purchasing Dashboard']]],
   ];
 
   function followUpCount() {
