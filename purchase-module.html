@@ -1419,7 +1419,8 @@ button.s.icon-btn.danger-icon:hover {
   max-height: 60vh;
   margin-top: 0;
   padding: 0;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   background: #fff;
   border: 1px solid var(--line, #E1E4EA);
@@ -1459,25 +1460,29 @@ button.s.icon-btn.danger-icon:hover {
   z-index: 1;
   background: #fff;
   border-bottom: 1px solid #DCDDDF;
-  padding: 10px 12px;
-  font-size: 11px;
+  padding: 8px 4px;
+  font-size: 10px;
   font-weight: 600;
   color: #6B7280;
   text-transform: uppercase;
-  letter-spacing: .03em;
-  white-space: nowrap;
+  letter-spacing: .01em;
+  white-space: normal;
+  line-height: 1.2;
   text-align: left;
-  height: 48px;
+  height: 40px;
+  overflow-wrap: anywhere;
 }
 .planner-allocation-table td {
-  padding: 8px 12px;
-  height: 52px;
+  padding: 6px 4px;
+  height: 44px;
   border-bottom: 1px solid #ECEEF2;
   vertical-align: middle;
-  font-size: 13px;
+  font-size: 11px;
   color: #1F2937;
   background: #fff;
   overflow: visible;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .planner-allocation-table .n { text-align: right; }
 .planner-allocation-table tbody tr:hover td { background: #FAFAFA; }
@@ -3990,24 +3995,28 @@ button.icon-btn .ico, .icon-btn .ico { width: 16px; height: 16px; display: block
 .po-table-scroll {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   background: #fff;
 }
-.po-items-table-modern { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: auto; }
+.po-items-table-modern { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
 .po-items-table-modern thead th {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: #F6F7F9;
-  color: #5F6B7C;
+  background: #F3F4F5;
+  color: #666D78;
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .05em;
-  text-transform: uppercase;
-  padding: 10px 12px;
-  border-bottom: 1px solid #E4E7EC;
-  vertical-align: top;
-  white-space: nowrap;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 8px 6px;
+  height: 44px;
+  border-bottom: 1px solid #DCDDDF;
+  vertical-align: middle;
+  white-space: normal;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 .po-th-sub {
   margin-top: 3px;
@@ -4019,17 +4028,19 @@ button.icon-btn .ico, .icon-btn .ico { width: 16px; height: 16px; display: block
   line-height: 1.2;
 }
 .po-items-table-modern tbody td {
-  padding: 0 12px;
-  height: 40px;
-  border-bottom: 1px solid #ECEEF2;
-  vertical-align: middle;
-  font-size: 13px;
+  padding: 8px 6px;
+  min-height: 44px;
+  border-bottom: 1px solid #E6E7E9;
+  vertical-align: top;
+  font-size: 12px;
   color: #1F2937;
   background: #fff;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
-.po-items-table-modern tbody td.num { font-size: 13px; font-weight: 600; }
+.po-items-table-modern tbody td.num { font-size: 12px; font-weight: 600; white-space: normal; line-height: 1.3; }
 .po-items-table-modern .num, .po-items-table-modern .n.num { font-variant-numeric: tabular-nums; font-weight: 600; }
-.po-col-item { width: 44%; }
+.po-col-item { width: 26%; }
 .po-item-cell { min-width: 0; }
 .po-item-row.is-expandable { cursor: pointer; }
 .po-item-row.is-expandable:hover td { background: #FAFAFB; }
@@ -4162,8 +4173,8 @@ button.icon-btn .ico, .icon-btn .ico { width: 16px; height: 16px; display: block
   }
   .po-detail-head, .po-sum-strip, .po-toolbar { padding-left: 14px; padding-right: 14px; }
   .po-table-scroll { overflow-x: hidden; }
-  .po-items-table-modern { min-width: 0; width: 100%; }
-  .po-items-table-modern th, .po-items-table-modern td { padding-left: 10px; padding-right: 10px; }
+  .po-items-table-modern { min-width: 0; width: 100%; table-layout: fixed; }
+  .po-items-table-modern th, .po-items-table-modern td { padding-left: 6px; padding-right: 6px; }
   .po-item-desc { max-width: 140px; }
 }
 @media (max-width: 520px) {
@@ -7525,12 +7536,12 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     return `
       <table class="planner-allocation-table">
         <colgroup>
-          <col style="width:18%">
-          <col style="width:18%">
-          <col style="width:34%">
+          <col style="width:16%">
+          <col style="width:16%">
+          <col style="width:32%">
           <col style="width:12%">
-          <col style="width:8%">
           <col style="width:10%">
+          <col style="width:14%">
         </colgroup>
         <thead>
           <tr>
