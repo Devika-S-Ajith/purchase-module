@@ -1169,13 +1169,12 @@ button.s.icon-btn.danger-icon:hover {
 }
 
 .planner-container-picker {
-  display: grid;
-  grid-template-columns: auto 36px minmax(0, 1fr) 36px;
-  align-items: center;
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   min-width: 0;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
+  padding-bottom: 0;
+  border-bottom: 1px solid #D7DCE3;
 }
 .planner-container-picker-label {
   color: var(--muted);
@@ -1183,45 +1182,114 @@ button.s.icon-btn.danger-icon:hover {
   font-weight: 600;
   white-space: nowrap;
 }
+.planner-container-picker-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  align-items: end;
+  gap: 8px;
+  min-width: 0;
+}
+.planner-container-picker .planner-pick-nav {
+  margin-bottom: 4px;
+}
 .planner-container-picker-list {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-items: flex-end;
+  gap: 2px;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 2px 0;
+  padding: 0;
+  margin-bottom: -1px;
 }
 .planner-container-picker-list::-webkit-scrollbar { display: none; }
 .planner-pick {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  align-items: stretch;
   flex: 0 0 auto;
-  min-width: 150px;
-  height: 56px;
-  padding: 0 16px;
+  min-width: 110px;
+  max-width: 220px;
+  height: 38px;
   border: 1px solid #D7DCE3;
-  border-radius: 12px;
-  background: #fff;
-  color: #1F2937;
-  font-size: 16px;
-  font-weight: 700;
-  text-align: center;
-  cursor: pointer;
+  border-bottom: 1px solid #D7DCE3;
+  border-radius: 8px 8px 0 0;
+  background: #F3F4F6;
+  color: #5F6368;
+  overflow: hidden;
+  position: relative;
 }
 .planner-pick:hover {
-  background: #F7F8FA;
-  border-color: #C9CFD8;
-  color: #1F2937;
+  background: #ECEEF2;
+  color: #202124;
 }
 .planner-pick.on {
-  border: 2px solid var(--brand, #C81E2C);
-  background: var(--brand-tint, #FBF1F2);
-  color: var(--brand, #C81E2C);
+  border-color: #D7DCE3;
+  border-top: 2px solid var(--brand, #C81E2C);
+  border-bottom: 1px solid #fff;
+  background: #fff;
+  color: #202124;
   box-shadow: none;
+  z-index: 1;
 }
-.planner-pick:focus-visible,
+.planner-pick-select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.planner-pick.on .planner-pick-select {
+  font-weight: 700;
+}
+.planner-pick-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  min-width: 28px;
+  border: 0;
+  background: transparent;
+  color: #80868B;
+  cursor: pointer;
+  padding: 0;
+  margin: 4px 4px 4px 0;
+  border-radius: 4px;
+}
+.planner-pick-close:hover {
+  background: #F1F3F4;
+  color: #202124;
+}
+.planner-pick-add {
+  min-width: 38px;
+  width: 38px;
+  max-width: 38px;
+  height: 38px;
+  justify-content: center;
+  align-items: center;
+  padding: 0;
+  cursor: pointer;
+  color: #5F6368;
+  background: transparent;
+  border-color: transparent;
+  border-bottom: 1px solid transparent;
+}
+.planner-pick-add:hover {
+  color: var(--brand, #C81E2C);
+  background: #F3F4F6;
+  border-color: #D7DCE3;
+  border-bottom-color: #D7DCE3;
+}
+.planner-pick-select:focus-visible,
+.planner-pick-close:focus-visible,
+.planner-pick-add:focus-visible,
 .planner-pick-nav:focus-visible { outline: 2px solid #94A3B8; outline-offset: 2px; }
 .planner-pick-name {
   max-width: 100%;
@@ -5497,10 +5565,10 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
               <span class="qa-icon" aria-hidden="true">${navIcon('followup')}</span>
               <span class="qa-text">Follow-ups</span>
             </a>
-            <a class="qa-link" href="#vendors">
+            <button type="button" class="qa-link" data-action="view-all-vendors">
               <span class="qa-icon" aria-hidden="true">${navIcon('vendors')}</span>
               <span class="qa-text">Vendors</span>
-            </a>
+            </button>
           </div>
         </div>
 
@@ -7761,33 +7829,36 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
     return `
       <div class="card planner-container-card" data-container-card="${attr(container.id)}" data-planner-zone="${attr(container.id)}">
-        ${containers.length ? `
+        ${`
         <div class="planner-container-picker" aria-label="Draft and booked containers">
           <div class="planner-container-picker-label">Containers</div>
-          <button type="button" class="planner-pick-nav" data-action="scroll-plan-containers:left" aria-label="Scroll containers left" title="Scroll left">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
-          </button>
-          <div class="planner-container-picker-list" role="tablist">
-            ${containers.map((item) => {
-              const active = item.id === container.id;
-              return `
-                <button
-                  type="button"
-                  class="planner-pick${active ? ' on' : ''}"
-                  data-action="select-plan-container:${attr(item.id)}"
-                  role="tab"
-                  aria-selected="${active ? 'true' : 'false'}"
-                  aria-pressed="${active ? 'true' : 'false'}"
-                  title="${attr(item.name)}"
-                >
-                  <span class="planner-pick-name">${esc(item.name)}</span>
-                </button>`;
-            }).join('')}
+          <div class="planner-container-picker-row">
+            <button type="button" class="planner-pick-nav" data-action="scroll-plan-containers:left" aria-label="Scroll containers left" title="Scroll left">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <div class="planner-container-picker-list" role="tablist">
+              ${containers.map((item) => {
+                const active = item.id === container.id;
+                const canDelete = containerIsEditable(item);
+                return `
+                  <div class="planner-pick${active ? ' on' : ''}" role="tab" aria-selected="${active ? 'true' : 'false'}" title="${attr(item.name)}">
+                    <button type="button" class="planner-pick-select" data-action="select-plan-container:${attr(item.id)}" aria-pressed="${active ? 'true' : 'false'}">
+                      <span class="planner-pick-name">${esc(item.name)}</span>
+                    </button>
+                    ${canDelete ? `<button type="button" class="planner-pick-close" data-action="remove-container:${attr(item.id)}" aria-label="Delete ${attr(item.name)}" title="Delete container">
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>` : ''}
+                  </div>`;
+              }).join('')}
+              <button type="button" class="planner-pick planner-pick-add" data-action="open-add-container" aria-label="Add container" title="Add container">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              </button>
+            </div>
+            <button type="button" class="planner-pick-nav" data-action="scroll-plan-containers:right" aria-label="Scroll containers right" title="Scroll right">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg>
+            </button>
           </div>
-          <button type="button" class="planner-pick-nav" data-action="scroll-plan-containers:right" aria-label="Scroll containers right" title="Scroll right">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg>
-          </button>
-        </div>` : ''}
+        </div>`}
         <div class="planner-selected-head planner-selected-head-compact">
           <div class="planner-inline-stats">
             <span class="planner-inline-stat"><span>Allocated</span><b>${formatNumber(units)} units</b></span>
@@ -7806,10 +7877,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
             ${statusKey === 'shipped' ? `<button class="s planner-action-btn planner-action-brand" data-action="arrive-container:${attr(container.id)}" aria-label="Arrive">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13" rx="2"></rect><path d="M16 8h4l3 4v4h-7V8z"></path><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
               <span>Arrive</span>
-            </button>` : ''}
-            ${editable ? `<button class="s planner-action-btn planner-action-danger" data-action="remove-container:${attr(container.id)}" aria-label="Delete">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
-              <span>Delete</span>
             </button>` : ''}
           </div>
         </div>
@@ -9968,6 +10035,10 @@ function renderContainersList(view) {
         break;
 
       case 'view-all-vendors':
+        state.vendorFilter = '';
+        state.vendorQuery = '';
+        state.vendorPage = 1;
+        syncGlobalFilters();
         setView('vendors');
         break;
 
