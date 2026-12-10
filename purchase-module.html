@@ -1169,30 +1169,23 @@ button.s.icon-btn.danger-icon:hover {
 }
 
 .planner-container-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: auto 36px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--line);
 }
 .planner-container-picker-label {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.planner-container-picker-row {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 40px;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
+  white-space: nowrap;
 }
 .planner-container-picker-list {
   display: flex;
-  align-items: stretch;
+  align-items: center;
   gap: 10px;
   min-width: 0;
   overflow-x: auto;
@@ -1429,6 +1422,12 @@ button.s.icon-btn.danger-icon:hover {
   overflow: auto;
   overscroll-behavior: contain;
   background: #fff;
+  border: 1px solid var(--line, #E1E4EA);
+}
+.zone.planner-drop-zone.hot {
+  border-style: dashed;
+  border-color: var(--brand, #C81E2C);
+  background: var(--brand-tint, #FBF1F2);
 }
 
 .planner-drop-empty {
@@ -1438,6 +1437,7 @@ button.s.icon-btn.danger-icon:hover {
   min-height: 210px;
   padding: 28px 18px;
   text-align: center;
+  background: #fff;
 }
 .planner-drop-empty-text {
   color: #7A8492;
@@ -1447,11 +1447,11 @@ button.s.icon-btn.danger-icon:hover {
 
 .planner-allocation-table {
   width: 100%;
-  min-width: 760px;
+  min-width: 0;
   margin: 0;
-  border-collapse: separate;
-  border-spacing: 0;
+  border-collapse: collapse;
   table-layout: fixed;
+  background: #fff;
 }
 .planner-allocation-table th {
   position: sticky;
@@ -1459,7 +1459,7 @@ button.s.icon-btn.danger-icon:hover {
   z-index: 1;
   background: #fff;
   border-bottom: 1px solid #DCDDDF;
-  padding: 12px 10px;
+  padding: 10px 12px;
   font-size: 11px;
   font-weight: 600;
   color: #6B7280;
@@ -1467,23 +1467,35 @@ button.s.icon-btn.danger-icon:hover {
   letter-spacing: .03em;
   white-space: nowrap;
   text-align: left;
+  height: 48px;
 }
 .planner-allocation-table td {
-  padding: 12px 10px;
-  height: 48px;
+  padding: 8px 12px;
+  height: 52px;
   border-bottom: 1px solid #ECEEF2;
   vertical-align: middle;
   font-size: 13px;
   color: #1F2937;
   background: #fff;
+  overflow: visible;
 }
 .planner-allocation-table .n { text-align: right; }
 .planner-allocation-table tbody tr:hover td { background: #FAFAFA; }
-.planner-desc-cell {
+.planner-desc-cell { vertical-align: middle; }
+.planner-desc-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.35;
 }
+.planner-desc-text.is-expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+.planner-desc-text.is-truncatable { cursor: pointer; }
 .planner-item-id { font-size: 12px; color: #4B5563; }
 .planner-muted-dash { color: #6B7280; }
 .planner-row-warnings {
@@ -4573,8 +4585,21 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     return '';
   }
 
+  function displayStatus(status) {
+    const map = {
+      'In transit': 'In Transit',
+      'Not yet planned': 'Not Yet Planned',
+      'At risk': 'At Risk',
+      'Overdue': 'Past ETA',
+      'Partly received': 'Partly Received',
+      'Fully received': 'Fully Received',
+      'Needs action': 'Needs Action',
+      'Past ETA': 'Past ETA'
+    };
+    return map[status] || status;
+  }
   function renderStatusTag(status) {
-    return renderTag(tagVariantForStatus(status), status === 'Overdue' ? 'Past ETA' : status);
+    return renderTag(tagVariantForStatus(status), displayStatus(status));
   }
 
   function wrapperLabel(vendorId) {
@@ -5300,10 +5325,10 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     const coveragePct = (value) => (coverageTotal ? (value / coverageTotal) * 100 : 0);
     const coverage = [
       ['Received', totals.receivedPos, 'var(--chart-received)'],
-      ['In transit', totals.inTransitPos, 'var(--chart-transit)'],
+      ['In Transit', totals.inTransitPos, 'var(--chart-transit)'],
       ['Planned', totals.plannedPos, 'var(--chart-planned)'],
-      ['Not yet planned', totals.notYetPlannedPos, 'var(--chart-unplanned)'],
-      ['At risk', totals.atRiskPos, 'var(--chart-risk)'],
+      ['Not Yet Planned', totals.notYetPlannedPos, 'var(--chart-unplanned)'],
+      ['At Risk', totals.atRiskPos, 'var(--chart-risk)'],
     ];
     const notYetPlannedPct = totals.openPos
       ? Math.round((totals.notYetPlannedPos / totals.openPos) * 100)
@@ -5323,25 +5348,25 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           </button>
           <button class="card kp" data-action="ship-on-way">
             <b>${formatNumber(totals.inTransitPos)}</b>
-            <span class="sub">In transit</span>
+            <span class="sub">In Transit</span>
             <span class="sub">${formatNumber(totals.arriving14)} arriving in 14 days</span>
           </button>
           <button class="card kp${totals.atRiskPos > 0 ? ' hot' : ''}" data-action="followup-open:unplanned">
             <b>${formatNumber(totals.atRiskPos)}</b>
-            <span class="sub">At risk</span>
+            <span class="sub">At Risk</span>
             <span class="sub">PO that needs attention</span>
           </button>
           <button class="card kp warn" data-action="followup-open:notYetPlanned">
             <span class="kp-flag">Needs planning</span>
             <b>${formatNumber(totals.notYetPlannedPos)}</b>
-            <span class="sub">Not yet planned</span>
+            <span class="sub">Not Yet Planned</span>
             <span class="sub">${notYetPlannedPct}% of open POs</span>
           </button>
         </div>
 
         <section class="card coverage-card">
           <div class="row">
-            <h2>Order coverage <button type="button" class="info-icon" data-action="open-coverage" aria-label="Order coverage definition" aria-haspopup="dialog">i</button></h2>
+            <h2>Order Coverage <button type="button" class="info-icon" data-action="open-coverage" aria-label="Order coverage definition" aria-haspopup="dialog">i</button></h2>
             <span class="sub"><b>${formatNumber(coverageTotal)}</b> POs · <b>${formatNumber(totals.openPos)}</b> open</span>
           </div>
           <div class="pipe" role="img" aria-label="Order coverage split across five PO segments">
@@ -5357,12 +5382,12 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
         <section class="card vendors-card">
           <div class="row section-head">
-            <h2>Top 8 vendors</h2>
+            <h2>Top 8 Vendors</h2>
             <button class="s" data-action="vendors-all">View all vendors</button>
           </div>
           <div class="sc">
             <table class="dashboard-table vendors-table">
-              <thead><tr><th>Vendor</th><th class="n">Open value</th><th class="n">Received %</th><th class="n">Needs action</th><th>Next ETA</th></tr></thead>
+              <thead><tr><th>Vendor</th><th class="n">Open value</th><th class="n">Received %</th><th class="n">Needs Action</th><th>Next ETA</th></tr></thead>
               <tbody>
                 ${topVendors.map((vendor) => `
                   <tr>
@@ -5395,10 +5420,10 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         <section class="modal-card coverage-modal" role="dialog" aria-modal="true" aria-labelledby="coverage-modal-title" data-modal-card>
           <div class="modal-head">
             <div>
-              <h2 id="coverage-modal-title">Order coverage</h2>
+              <h2 id="coverage-modal-title">Order Coverage</h2>
               <div class="sub">What each PO status means. Every PO is counted once.</div>
             </div>
-            <button type="button" class="s modal-close" data-action="close-coverage" aria-label="Close order coverage">×</button>
+            <button type="button" class="s modal-close" data-action="close-coverage" aria-label="Close Order Coverage">×</button>
           </div>
 
           <ul class="coverage-segments">
@@ -5480,7 +5505,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
               <th class="n">Open POs</th>
               <th class="n">Open value</th>
               <th class="n">Received %</th>
-              <th class="n">Needs action</th>
+              <th class="n">Needs Action</th>
               <th>Next ETA</th>
             </tr>
           </thead>
@@ -5573,7 +5598,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
     return `
       ${renderHeader(
-        'Purchase orders',
+        'Purchase Orders',
         '',
         `<div class="sub">${formatNumber(HEALTH.counts.posWithLines)} POs with lines in export · ${SEGMENT_LABELS[state.segmentFilter] || 'All segments'}</div>`
       )}
@@ -5719,9 +5744,9 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     if (summary.old) tags.push(renderTag('wn', 'Old', 'Not shipped yet and PO age is over 90 days'));
     if (shipped > 0) tags.push(renderTag('info', 'In container', 'Some or all open items are on a container marked Shipped.'));
     if (summary.balance > 0 && !hasOpenReceipt && unplanned > 0 && poIsAtRisk(po, summary)) {
-      tags.push(renderTag('bad', 'At risk', 'Unplanned open balance on a PO over 90 days old or with a received receipt.'));
+      tags.push(renderTag('bad', 'At Risk', 'Unplanned open balance on a PO over 90 days old or with a received receipt.'));
     } else if (summary.balance > 0 && !hasOpenReceipt && unplanned > 0) {
-      tags.push(renderTag('', 'Not yet planned', 'Young PO balance that is not yet planned for shipment.'));
+      tags.push(renderTag('', 'Not Yet Planned', 'Young PO balance that is not yet planned for shipment.'));
     } else if (summary.balance > 0 && !hasOpenReceipt && planned > 0 && unplanned <= 0) {
       tags.push(renderTag('ok', 'Planned', 'All remaining open balance is assigned to a Draft or Booked container.'));
     }
@@ -5736,7 +5761,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         <td class="n" title="Received is derived as ordered minus PO balance in this export">${summary.receivedPct == null ? '—' : `${summary.receivedPct.toFixed(0)}%`}</td>
         <td class="n">${planned ? formatNumber(planned) : '—'}</td>
         <td class="n">${formatNumber(summary.balance)}</td>
-        <td class="n" title="${hasOpenReceipt ? 'Open balance is covered by an open receipt' : shipped > 0 ? 'Open balance is partly or fully on shipped containers' : 'Open balance with no open receipt and some balance not planned'}">${hasOpenReceipt ? '<span class="sub">In transit</span>' : unplanned > 0 ? `<span class="late">${formatNumber(unplanned)}</span>` : shipped > 0 ? '<span class="sub">In transit</span>' : '0'}</td>
+        <td class="n" title="${hasOpenReceipt ? 'Open balance is covered by an open receipt' : shipped > 0 ? 'Open balance is partly or fully on shipped containers' : 'Open balance with no open receipt and some balance not planned'}">${hasOpenReceipt ? '<span class="sub">In Transit</span>' : unplanned > 0 ? `<span class="late">${formatNumber(unplanned)}</span>` : shipped > 0 ? '<span class="sub">In Transit</span>' : '0'}</td>
         <td>${renderEtaCell(summary)}</td>
         <td>${renderShipmentCell(summary, po)}</td>
         <td>${renderStatusTag(summary.status)}</td>
@@ -5858,7 +5883,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                       <td class="n">${planned ? formatNumber(planned) : '—'}</td>
                       <td class="n">${shipped ? formatNumber(shipped) : '—'}</td>
                       <td class="n">${formatNumber(effective)}</td>
-                      <td class="n">${hasOpenReceipt ? '<span class="sub">In transit</span>' : unplanned > 0 ? `<span class="late">${formatNumber(unplanned)}</span>` : shipped > 0 ? '<span class="sub">In transit</span>' : '0'}</td>
+                      <td class="n">${hasOpenReceipt ? '<span class="sub">In Transit</span>' : unplanned > 0 ? `<span class="late">${formatNumber(unplanned)}</span>` : shipped > 0 ? '<span class="sub">In Transit</span>' : '0'}</td>
                       <td class="n">${line.price ? line.price.toFixed(3) : '—'}</td>
                       <td class="n">${line.cbm > 0 ? formatCbm(line.cbm) : '<span class="sub">—</span>'}</td>
                       <td>${status === 'Check data' ? renderTag('bad', status, 'Balance is negative or greater than ordered quantity') : renderStatusTag(status)}</td>
@@ -6451,7 +6476,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
             </div>
           </div>
           <div class="planner-line-meta">
-            <span><span class="planner-line-label">Remaining:</span> <b>${formatNumber(remaining)} items</b></span>
+            <span><span class="planner-line-label">Remaining:</span> <b>${formatNumber(remaining)} units</b></span>
           </div>
           ${tags.length ? `<div class="planner-line-tags">${tags.join(' ')}</div>` : ''}
         </div>
@@ -7500,12 +7525,12 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     return `
       <table class="planner-allocation-table">
         <colgroup>
-          <col style="width:150px">
-          <col style="width:150px">
-          <col style="width:auto">
-          <col style="width:110px">
-          <col style="width:90px">
-          <col style="width:110px">
+          <col style="width:18%">
+          <col style="width:18%">
+          <col style="width:34%">
+          <col style="width:12%">
+          <col style="width:8%">
+          <col style="width:10%">
         </colgroup>
         <thead>
           <tr>
@@ -7514,7 +7539,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
             <th>Description</th>
             <th class="n">Allocated</th>
             <th class="n">CBM</th>
-            <th class="n"></th>
+            <th class="n">Delete</th>
           </tr>
         </thead>
         <tbody>
@@ -7522,14 +7547,15 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
             const line = lineById.get(assignment.lineId);
             const po = line && line.poRef;
             const warnings = [];
-            if (assignment.cbm == null) warnings.push(renderTag('wn', 'CBM missing', 'This allocation is excluded from the container fill calculation.'));
-            if (!line || line.boxQty <= 0) warnings.push(renderTag('wn', 'Carton data missing', 'Carton snapping falls back to one item for this line.'));
+            if (assignment.cbm == null) warnings.push(renderTag('wn', 'CBM Missing', 'This allocation is excluded from the container fill calculation.'));
+            if (!line || line.boxQty <= 0) warnings.push(renderTag('wn', 'Carton Data Missing', 'Carton snapping falls back to one item for this line.'));
+            const desc = line ? (line.description || '\u2014') : 'Line Not Available';
             return `
               <tr>
                 <td><b class="mono">${esc(po ? po.po : '\u2014')}</b></td>
                 <td><span class="mono planner-item-id">${esc(line ? line.itemId || '\u2014' : '\u2014')}</span>${warnings.length ? `<div class="planner-row-warnings">${warnings.join(' ')}</div>` : ''}</td>
-                <td class="planner-desc-cell" title="${attr(line ? line.description || '' : '')}">${esc(line ? line.description || '\u2014' : 'Line not available')}</td>
-                <td class="n"><b>${formatNumber(assignment.units)}</b> items</td>
+                <td class="planner-desc-cell"><div class="planner-desc-text" data-expandable-desc="1" aria-expanded="false" title="${attr(desc)}">${esc(desc)}</div></td>
+                <td class="n"><b>${formatNumber(assignment.units)}</b> units</td>
                 <td class="n">${assignment.cbm == null ? '<span class="planner-muted-dash">\u2014</span>' : esc(formatCbmNumber(assignment.cbm))}</td>
                 <td class="n">
                   ${editable ? `<button class="s planner-row-delete" data-action="unassign:${attr(container.id)}:${assignment.lineId}:${index}" aria-label="Delete">
@@ -7564,36 +7590,34 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       <div class="card planner-container-card" data-container-card="${attr(container.id)}" data-planner-zone="${attr(container.id)}">
         ${containers.length ? `
         <div class="planner-container-picker" aria-label="Draft and booked containers">
-          <div class="planner-container-picker-label">CONTAINERS</div>
-          <div class="planner-container-picker-row">
-            <button type="button" class="planner-pick-nav" data-action="scroll-plan-containers:left" aria-label="Scroll containers left" title="Scroll left">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
-            </button>
-            <div class="planner-container-picker-list" role="tablist">
-              ${containers.map((item) => {
-                const active = item.id === container.id;
-                return `
-                  <button
-                    type="button"
-                    class="planner-pick${active ? ' on' : ''}"
-                    data-action="select-plan-container:${attr(item.id)}"
-                    role="tab"
-                    aria-selected="${active ? 'true' : 'false'}"
-                    aria-pressed="${active ? 'true' : 'false'}"
-                    title="${attr(item.name)}"
-                  >
-                    <span class="planner-pick-name">${esc(item.name)}</span>
-                  </button>`;
-              }).join('')}
-            </div>
-            <button type="button" class="planner-pick-nav" data-action="scroll-plan-containers:right" aria-label="Scroll containers right" title="Scroll right">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg>
-            </button>
+          <div class="planner-container-picker-label">Containers</div>
+          <button type="button" class="planner-pick-nav" data-action="scroll-plan-containers:left" aria-label="Scroll containers left" title="Scroll left">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <div class="planner-container-picker-list" role="tablist">
+            ${containers.map((item) => {
+              const active = item.id === container.id;
+              return `
+                <button
+                  type="button"
+                  class="planner-pick${active ? ' on' : ''}"
+                  data-action="select-plan-container:${attr(item.id)}"
+                  role="tab"
+                  aria-selected="${active ? 'true' : 'false'}"
+                  aria-pressed="${active ? 'true' : 'false'}"
+                  title="${attr(item.name)}"
+                >
+                  <span class="planner-pick-name">${esc(item.name)}</span>
+                </button>`;
+            }).join('')}
           </div>
+          <button type="button" class="planner-pick-nav" data-action="scroll-plan-containers:right" aria-label="Scroll containers right" title="Scroll right">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg>
+          </button>
         </div>` : ''}
         <div class="planner-selected-head planner-selected-head-compact">
           <div class="planner-inline-stats">
-            <span class="planner-inline-stat"><span>Allocated</span><b>${formatNumber(units)} items</b></span>
+            <span class="planner-inline-stat"><span>Allocated</span><b>${formatNumber(units)} units</b></span>
             <span class="planner-inline-stat"><span>Capacity</span><b>${formatNumber(container.capacity)} CBM</b></span>
             <span class="planner-inline-stat"><span>Remaining</span><b class="${overCapacity ? 'late' : ''}">${formatCbmNumber(remainingCbm)} CBM</b></span>
           </div>
@@ -7799,7 +7823,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         <form id="planner-add-container-form" class="modal-card planner-add-container-modal" role="dialog" aria-modal="true" aria-labelledby="planner-add-container-title">
           <div class="modal-head">
             <div>
-              <h2 id="planner-add-container-title">Add container</h2>
+              <h2 id="planner-add-container-title">+ Add Container</h2>
               <div class="sub">Create a new Draft container. Existing allocations are not changed.</div>
             </div>
             <button type="button" class="modal-close" data-action="close-add-container" aria-label="Close add container">×</button>
@@ -7811,7 +7835,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           <select id="planner-add-container-type" name="containerType">${typeOptions}</select>
           <div class="modal-actions">
             <button type="button" class="s" data-action="close-add-container">Cancel</button>
-            <button type="submit" class="p">Add container</button>
+            <button type="submit" class="p">Create Container</button>
           </div>
         </form>
       </div>`;
@@ -9099,8 +9123,8 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         <span class="nav-icon-wrap">
           <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path><path d="M9 12h10"></path></svg>
         </span>
-        <span class="nav-label">Back to Ariel Analytics</span>
-        <span class="nav-tooltip" aria-hidden="true">Back to Ariel Analytics</span>
+        <span class="nav-label">Back To Ariel Analytics</span>
+        <span class="nav-tooltip" aria-hidden="true">Back To Ariel Analytics</span>
       </a>`;
   }
 
@@ -9500,8 +9524,24 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
   }
 
   let plannerDragReady = false;
+  function initPlannerDescExpand() {
+    document.querySelectorAll('.planner-desc-text[data-expandable-desc]').forEach((el) => {
+      const truncated = !el.classList.contains('is-expanded') && (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2);
+      el.classList.toggle('is-truncatable', truncated);
+      if (truncated) {
+        el.setAttribute('role', 'button');
+        el.setAttribute('tabindex', '0');
+        el.setAttribute('title', 'Click To View More');
+      } else if (!el.classList.contains('is-expanded')) {
+        el.removeAttribute('role');
+        el.removeAttribute('tabindex');
+      }
+    });
+  }
+
   function bindPlannerDragAndDrop() {
     updatePlanPickerNav();
+    initPlannerDescExpand();
     const planList = document.querySelector('.planner-container-picker-list');
     if (planList && !planList.dataset.navBound) {
       planList.dataset.navBound = '1';
@@ -9509,6 +9549,28 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     }
     if (plannerDragReady) return;
     plannerDragReady = true;
+
+    document.addEventListener('click', (event) => {
+      const el = event.target.closest('.planner-desc-text.is-truncatable, .planner-desc-text.is-expanded');
+      if (!el) return;
+      const expanded = el.classList.toggle('is-expanded');
+      el.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      if (expanded) {
+        el.setAttribute('title', 'Click To Collapse');
+        el.setAttribute('role', 'button');
+        el.setAttribute('tabindex', '0');
+      } else {
+        el.setAttribute('title', 'Click To View More');
+        initPlannerDescExpand();
+      }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      const el = event.target.closest('.planner-desc-text.is-truncatable, .planner-desc-text.is-expanded');
+      if (!el) return;
+      event.preventDefault();
+      el.click();
+    });
     let dragLineIds = [];
 
     document.addEventListener('dragstart', (event) => {
