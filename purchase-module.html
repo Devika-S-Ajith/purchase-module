@@ -4064,21 +4064,25 @@ button.icon-btn .ico, .icon-btn .ico { width: 16px; height: 16px; display: block
 .po-row-chevron-empty { visibility: hidden; }
 .po-item-row.is-open .po-row-chevron { transform: rotate(90deg); }
 .po-item-id {
-  display: inline-block;
-  margin-right: 10px;
+  display: block;
+  margin-right: 0;
   font-size: 12px;
-  color: #6B7280;
-  vertical-align: middle;
-  white-space: nowrap;
+  font-weight: 700;
+  color: #1F2937;
+  line-height: 1.25;
+  white-space: normal;
 }
 .po-item-desc {
-  display: inline-block;
-  max-width: calc(100% - 120px);
-  vertical-align: middle;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: #1F2937;
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 400;
+  color: #6B7280;
+  line-height: 1.35;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+  max-width: none;
 }
 
 /* Nested detail row */
@@ -4175,10 +4179,10 @@ button.icon-btn .ico, .icon-btn .ico { width: 16px; height: 16px; display: block
   .po-table-scroll { overflow-x: hidden; }
   .po-items-table-modern { min-width: 0; width: 100%; table-layout: fixed; }
   .po-items-table-modern th, .po-items-table-modern td { padding-left: 6px; padding-right: 6px; }
-  .po-item-desc { max-width: 140px; }
+  .po-item-desc { max-width: none; }
 }
 @media (max-width: 520px) {
-  .po-item-desc { display: none; }
+  .po-item-desc { display: block; max-width: none; font-size: 11px; }
   .po-col-item { width: auto; }
 }
 
@@ -7841,11 +7845,15 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           const name = alloc.containerId
             ? `<button type="button" class="po-container-link" data-action="open-container:${attr(alloc.containerId)}">${esc(alloc.label)}</button>`
             : `<span class="po-container-link-static">${esc(alloc.label)}</span>`;
-          const statusClass = alloc.statusKey === 'shipped' ? ' is-shipped' : (alloc.statusKey === 'draft' ? ' is-draft' : '');
+          const statusClass = alloc.statusKey === 'shipped' ? ' is-shipped'
+                      : alloc.statusKey === 'arrived' ? ' is-arrived'
+                      : alloc.statusKey === 'booked' ? ' is-booked'
+                      : alloc.statusKey === 'draft' ? ' is-draft'
+                      : '';
           return `
               <div class="po-container-line">
                 <span class="po-container-name">${name}</span>
-                <span class="po-container-qty">${formatNumber(alloc.units)} items</span>
+                <span class="po-container-qty">${formatNumber(alloc.units)} units</span>
                 <span class="po-container-status"><span class="po-status-badge${statusClass}">${esc(alloc.status)}</span></span>
               </div>`;
         }).join('')}</div>`;
