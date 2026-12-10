@@ -65,8 +65,8 @@
   --nav-mut: var(--muted);
   --chart-received: #16A34A;
   --chart-transit: #2563EB;
-  --chart-planned: #E8A317;
-  --chart-unplanned: #F59E0B;
+  --chart-planned: #7C9AC5;
+  --chart-unplanned: #E8A317;
   --chart-risk: #C81E2D;
 
   box-sizing: border-box;
@@ -4293,7 +4293,7 @@ button.icon-btn .ico, .icon-btn .ico { width: 16px; height: 16px; display: block
         </button>
 
         <div class="tb-title-wrap">
-          <h1 id="page-title" class="tb-title">Purchasing dashboard</h1>
+          <h1 id="page-title" class="tb-title">Purchasing Dashboard</h1>
           <button id="page-meta-info" class="tb-info" type="button" aria-label="Page info" hidden>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="9"></circle>
@@ -4386,7 +4386,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
   if (!DATA) {
     main.innerHTML =
-      '<div class="card"><h1>Data bundle missing</h1>' +
+      '<div class="card"><h1>Data Bundle Missing</h1>' +
       '<p class="sub">Run <span class="mono">python scripts/build_data.py</span> and reload.</p></div>';
     return;
   }
@@ -5437,7 +5437,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
     return `
       <div class="dashboard">
-        ${renderHeader('Purchasing dashboard')}
+        ${renderHeader('Purchasing Dashboard')}
 
         <div class="qa-strip" aria-label="Quick access">
           <span class="qa-label">Quick Access</span>
@@ -5472,12 +5472,12 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
             <span class="sub">In Transit</span>
             <span class="sub">${formatNumber(totals.arriving14)} arriving in 14 days</span>
           </button>
-          <button class="card kp${totals.atRiskPos > 0 ? ' hot' : ''}" data-action="followup-open:unplanned">
+          <button class="card kp${totals.atRiskPos > 0 ? ' hot' : ''}" data-action="containers-at-risk">
             <b>${formatNumber(totals.atRiskPos)}</b>
             <span class="sub">At Risk</span>
             <span class="sub">PO that needs attention</span>
           </button>
-          <button class="card kp warn" data-action="followup-open:notYetPlanned">
+          <button class="card kp warn" data-action="containers-plan">
             <span class="kp-flag">Needs planning</span>
             <b>${formatNumber(totals.notYetPlannedPos)}</b>
             <span class="sub">Not Yet Planned</span>
@@ -5530,9 +5530,12 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     const notes = {
       Received: 'Every line is received in the export (balance is zero).',
       'In transit': 'The PO has an open receipt, or some items are already on a shipped container.',
+      'In Transit': 'The PO has an open receipt, or some items are already on a shipped container.',
       Planned: 'The remaining balance sits in Draft or Booked containers.',
       'Not yet planned': 'Open balance with no open receipt and no container plan yet. This is the amber planning gap.',
+      'Not Yet Planned': 'Open balance with no open receipt and no container plan yet. This is the amber planning gap.',
       'At risk': 'Open balance with no open receipt and no plan. Needs attention because the PO is old or already partly received.',
+      'At Risk': 'Open balance with no open receipt and no plan. Needs attention because the PO is old or already partly received.',
     };
     const pct = (value) => (coverageTotal ? ((value / coverageTotal) * 100).toFixed(1) : '0.0');
 
@@ -5556,7 +5559,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                     <b>${esc(label)}</b>
                     <span class="coverage-segment-value"><strong>${formatNumber(value)}</strong><span>${pct(value)}%</span></span>
                   </div>
-                  <span class="sub">${notes[label]}</span>
+                  <span class="sub">${notes[label] || notes[String(label || '').trim()] || ''}</span>
                 </div>
               </li>`).join('')}
           </ul>
@@ -5667,7 +5670,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
       <section class="card vendors-card">
         <div class="row section-head">
-          <h2>All vendors</h2>
+          <h2>All Vendors</h2>
           <span class="sub">Plain-language names are shown under each vendor code.</span>
         </div>
         <div class="card row vendor-toolbar" style="justify-content:flex-start">
@@ -6636,7 +6639,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         <td class="mono">${esc(row.po ? row.po.po : (row.line.po || '-'))}</td>
         <td><span class="mono">${esc(row.line.itemId || '-')}</span><div class="sub">${esc(row.line.description || '')}</div></td>
         <td class="n">${formatNumber(row.remaining)}</td>
-        <td class="n">${formatNumber(row.carton)}</td>
         <td class="n">
           <input
             class="qty-input planner-multi-qty"
@@ -6648,6 +6650,11 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
             data-multi-assign-line="${row.line.id}"
             aria-label="Quantity for ${attr(row.line.itemId || row.line.id)}"
           >
+        </td>
+        <td class="n">
+          <button type="button" class="s planner-row-delete" data-action="remove-multi-assign-line:${attr(row.line.id)}" aria-label="Remove item" title="Remove">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+          </button>
         </td>
       </tr>`).join('');
 
@@ -6666,9 +6673,9 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                 <tr>
                   <th>PO</th>
                   <th>Item</th>
-                  <th class="n">Available</th>
-                  <th class="n">Carton</th>
+                  <th class="n">Remaining Units</th>
                   <th class="n">Qty to add</th>
+                  <th class="n"></th>
                 </tr>
               </thead>
               <tbody>${rows}</tbody>
@@ -6680,6 +6687,20 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           </div>
         </div>
       </div>`;
+  }
+
+  function removePlannerMultiAssignmentLine(lineId) {
+    const pending = state.plannerPendingMultiAssignment;
+    if (!pending) return;
+    const id = Number(lineId);
+    pending.items = (pending.items || []).filter((item) => Number(item.lineId) !== id);
+    if (!pending.items.length) {
+      state.plannerPendingMultiAssignment = null;
+      persistPlannerPrefs();
+      render();
+      return;
+    }
+    render();
   }
 
   function confirmPlannerMultiAssignment() {
@@ -6757,7 +6778,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       <div class="modal-backdrop">
         <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="planner-assignment-title">
           <div>
-            <h2 id="planner-assignment-title">Add quantity</h2>
+            <h2 id="planner-assignment-title">Add Quantity</h2>
             <div class="sub">${esc(container.id)} · ${esc(container.type)}</div>
           </div>
           <div class="assignment-summary">
@@ -7117,7 +7138,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       <div class="container-detail-header container-tracking-header">
         <div class="row">
           <div>
-            <h2>Container tracking</h2>
+            <h2>Container Tracking</h2>
             <div class="tracking-status ${trackingStatus.variant}" role="status">${esc(trackingStatus.label)}</div>
           </div>
           <div class="row container-detail-actions">
@@ -7402,7 +7423,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
         ${unmatched.length ? `
           <div class="unmatched-container-block">
-            <h3>No matching PO</h3>
+            <h3>No Matching PO</h3>
             ${unmatched.map((receipt) => `
               <div class="row">
                 <span class="mono">${esc(receipt.invoiceNo || 'Receipt')}</span>
@@ -7535,7 +7556,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       <section class="container-detail-section">
         <div class="row">
           <div>
-            <h3>Shipment details</h3>
+            <h3>Shipment Details</h3>
             <div class="sub">Changes are saved in this browser only.</div>
           </div>
         </div>
@@ -7998,7 +8019,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
             ? renderPlannerContainerCard(activeContainer, containers)
             : `<div class="card planner-container-empty planner-drop-zone" data-planner-zone="">
                 <div>
-                  <h2>Start a container plan</h2>
+                  <h2>Start A Container Plan</h2>
                   <p class="sub">Add a Draft container to begin allocating available PO quantities, or drag selected items here to create one.</p>
                 </div>
               </div>`}
@@ -8144,7 +8165,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       <section class="card untracked-receipts">
         <div class="row">
           <div>
-            <h2>Receipts without a real tracking number</h2>
+            <h2>Receipts Without A Real Tracking Number</h2>
             <div class="sub">Kept from the receipt export, with any order note preserved as a reference. They are receipts, not containers, so they are excluded from the container counts.</div>
           </div>
           ${renderTag('wn', `${formatNumber(groups.reduce((sum, group) => sum + group.receipts.length, 0))} receipts`)}
@@ -8441,7 +8462,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     return `
       <div class="po-confirmation-block">
         <div class="row">
-          <h3>Vendor confirmation</h3>
+          <h3>Vendor Confirmation</h3>
           <span class="sub">Saved in this browser</span>
         </div>
         <div class="po-confirmation-grid">
@@ -8731,7 +8752,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       <div class="modal-backdrop">
         <div class="modal-card mail-draft-card" role="dialog" aria-modal="true" aria-labelledby="followup-draft-title">
           <div>
-            <h2 id="followup-draft-title">Draft reminder</h2>
+            <h2 id="followup-draft-title">Draft Reminder</h2>
             <div class="sub">${esc(draft.vendor)} · ${formatNumber(draft.count)} item${draft.count === 1 ? '' : 's'}</div>
           </div>
           <div class="mail-draft-meta">
@@ -8763,7 +8784,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       <div class="card">
         <div class="row">
           <div>
-            <h2>Follow-up categories</h2>
+            <h2>Follow-up Categories</h2>
             <div class="sub">Jump to a category. Each section previews its most urgent records.</div>
           </div>
         </div>
@@ -8986,7 +9007,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       <div class="card">
         <div class="row">
           <div>
-            <h2>Reminder log</h2>
+            <h2>Reminder Log</h2>
             <div class="sub">“Send reminder” opens a draft. Clicking Send logs the reminder in this session; no email is actually sent.</div>
           </div>
           <button class="s" data-action="clear-reminders">Clear log</button>
@@ -9096,7 +9117,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       <div class="card followup-tabs-card">
         <div class="row" style="margin-bottom:12px;">
           <div>
-            <h2>Follow-up categories</h2>
+            <h2>Follow-up Categories</h2>
             <div class="sub">Select a category. At risk is shown by default.</div>
           </div>
         </div>
@@ -10053,6 +10074,10 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
       case 'cancel-planner-multi-assignment':
         cancelPlannerMultiAssignment();
+        break;
+
+      case 'remove-multi-assign-line':
+        removePlannerMultiAssignmentLine(args[0]);
         break;
 
       case 'clear-planner-selection':
