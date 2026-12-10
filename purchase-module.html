@@ -4264,6 +4264,12 @@ button.icon-btn .ico, .icon-btn .ico { width: 16px; height: 16px; display: block
 @media (max-width: 420px) {
   .qa-link { flex: 1 1 100%; }
 }
+
+/* PO status badge color overrides */
+.po-container-status .po-status-badge.is-shipped { background:#DCEEFF !important; border-color:#8AB4F8 !important; color:#1A56DB !important; }
+.po-container-status .po-status-badge.is-arrived { background:#DCFCE7 !important; border-color:#86D9A3 !important; color:#166534 !important; }
+.po-container-status .po-status-badge.is-booked  { background:#FEF3C7 !important; border-color:#F2C45A !important; color:#B45309 !important; }
+.po-container-status .po-status-badge.is-draft   { background:#EEF0F3 !important; border-color:#C8CED8 !important; color:#4B5563 !important; }
 </style>
 </head>
 <body>
@@ -7862,9 +7868,9 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       return `
         <tr class="po-item-row${idx >= 10 ? ' po-item-row-paged is-hidden-paged' : ''}" data-po-row="${idx}" data-search="${attr(searchText)}">
           <td class="po-item-cell">${itemCell}</td>
-          <td class="n num">${formatNumber(row.ordered)} items</td>
-          <td class="n num">${formatNumber(row.received)} items</td>
-          <td class="n num">${formatNumber(row.remaining)} items</td>
+          <td class="n num">${formatNumber(row.ordered)} units</td>
+          <td class="n num">${formatNumber(row.received)} units</td>
+          <td class="n num">${formatNumber(row.remaining)} units</td>
           <td class="po-containers-cell">${containersCell}</td>
         </tr>`;
     }).join('');
