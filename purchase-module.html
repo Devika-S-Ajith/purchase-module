@@ -37,7 +37,7 @@
   --danger-bg: #FBE4E6;
 
   /* Layout */
-  --topbar-h: 64px;
+  --topbar-h: 56px;
   --radius-card: 12px;
   --radius-pill: 999px;
   --shadow-card: 0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
@@ -350,8 +350,102 @@ aside#nav {
 .user-chevron { color: var(--muted); flex: 0 0 auto; }
 
 /* Page header ------------------------------------------------------------ */
-.page-head { padding: 0 24px; display: flex; flex-direction: column; gap: 0; }
-.page-head:has(.tb-viewbar:not([hidden])) { padding-top: 16px; }
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 16px 24px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.page-back {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+.page-back:hover { background: #F7F8FA; color: var(--brand); border-color: #D7DCE3; }
+.page-back svg { display: block; width: 18px; height: 18px; }
+.page-back[hidden] { display: none !important; }
+
+.page-header-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.page-header-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.page-header-title {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.breadcrumbs::-webkit-scrollbar { display: none; }
+.page-header .tb-info {
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+}
+
+.crumb-link {
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.crumb-link:hover { color: var(--brand-dark); text-decoration: underline; }
+.crumb-current { color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.crumb-sep { color: var(--muted); font-size: 13px; flex: 0 0 auto; }
+
+.page-header-filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+.page-header-filters[hidden] { display: none !important; }
+.tb-filters[hidden] { display: none !important; }
+
 #page-meta.sr-only { position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(1px,1px,1px,1px); white-space:nowrap; border:0; }
 .tb-viewbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 0; }
 .tb-viewbar[hidden] { display: none !important; }
@@ -3720,11 +3814,36 @@ a { color: var(--brand); }
   .app aside#nav .nav-back-link { width: auto !important; margin: 8px 8px 0 !important; padding: 10px 12px !important; justify-content: flex-start !important; }
   .app aside#nav .bd { position: static !important; margin-left: auto !important; box-shadow: none !important; }
   .app aside#nav .nav-tooltip { display: none !important; }
-  .page-head { padding: 16px 16px 0; }
-  main { padding: 16px; }
+  main { padding: 24px 16px 16px; }
   .tb { padding: 0 16px; }
-  .user-meta { display: none; }
-  .user-chevron { display: none; }
+
+  .page-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px 12px;
+    padding: 16px;
+  }
+  .page-header-heading { flex: 1 1 calc(100% - 48px); }
+  .page-header .page-header-filters {
+    flex: 1 0 100%;
+    margin-left: 0;
+    flex-wrap: wrap;
+  }
+  .page-header-filters .tb-filter {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+  .page-header-filters .tb-filter select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .breadcrumbs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .breadcrumbs::-webkit-scrollbar { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3837,15 +3956,7 @@ a { color: var(--brand); }
 .filters-popover .tb-filter { width:100%; }
 .filters-popover .tb-filter select { width:100%; max-width:none; flex:1; }
 
-@media (max-width: 1100px) {
-  .tb-filters { display:none; }
-  .tb-filters-compact { display:block; }
-}
-@media (max-width: 820px) {
-  .tb-sep { display:none; }
-  .tb-filters-compact { display:none !important; }
-  .tb-title { font-size:18px; }
-}
+/* Filters remain visible in the page-header band at every width. */
 
 /* Ensure top bar stays one line */
 .tb { flex-wrap:nowrap !important; }
@@ -4543,27 +4654,41 @@ button.icon-btn .ico, .icon-btn .ico { width: 16px; height: 16px; display: block
           </svg>
         </button>
 
-        <div class="tb-title-wrap">
-          <button id="page-back" class="tb-back" type="button" aria-label="Go back" title="Back" hidden>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#374151" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M15 18l-6-6 6-6"></path>
-            </svg>
-          </button>
-          <h1 id="page-title" class="tb-title">Purchasing Dashboard</h1>
-          <button id="page-meta-info" class="tb-info" type="button" aria-label="Page info" hidden>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9"></circle>
-              <line x1="12" y1="10" x2="12" y2="16"></line>
-              <circle cx="12" cy="7" r=".75" fill="currentColor" stroke="none"></circle>
-            </svg>
-            <span id="page-meta-tip" class="tb-info-tip" role="tooltip"></span>
-          </button>
-          <span id="page-meta" class="sr-only" hidden></span>
+        <div class="tb-spacer"></div>
+
+        <div class="user-chip" aria-label="Current user">
+          <span class="user-avatar" id="user-avatar" aria-hidden="true">AD</span>
+          <span class="user-meta">
+            <b id="user-name">Admin</b>
+            <small id="user-role">Super Admin</small>
+          </span>
+        </div>
+      </div>
+
+      <header class="page-header" id="page-header">
+        <button id="page-back" class="page-back" type="button" aria-label="Go back" title="Back" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6"></path>
+          </svg>
+        </button>
+
+        <div class="page-header-heading">
+          <div class="page-header-title-row">
+            <h1 id="page-title" class="page-header-title">Dashboard</h1>
+            <button id="page-meta-info" class="tb-info" type="button" aria-label="Page info" hidden>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <line x1="12" y1="10" x2="12" y2="16"></line>
+                <circle cx="12" cy="7" r=".75" fill="currentColor" stroke="none"></circle>
+              </svg>
+              <span id="page-meta-tip" class="tb-info-tip" role="tooltip"></span>
+            </button>
+            <span id="page-meta" class="sr-only" hidden></span>
+          </div>
+          <nav id="breadcrumbs" class="breadcrumbs" aria-label="Breadcrumb"></nav>
         </div>
 
-        <span class="tb-sep" aria-hidden="true"></span>
-
-        <div class="tb-filters" id="tb-filters">
+        <div class="tb-filters page-header-filters" id="tb-filters">
           <label class="tb-filter" for="vendor-filter">
             <span class="tb-filter-prefix">Vendor</span>
             <select id="vendor-filter"></select>
@@ -4573,42 +4698,7 @@ button.icon-btn .ico, .icon-btn .ico { width: 16px; height: 16px; display: block
             <select id="buyer-filter"></select>
           </label>
         </div>
-
-        <div class="tb-filters-compact" id="tb-filters-compact">
-          <button id="filters-toggle" class="s tb-filters-btn" type="button" aria-expanded="false" aria-controls="filters-popover">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="7" y1="12" x2="17" y2="12"></line><line x1="10" y1="18" x2="14" y2="18"></line></svg>
-            <span>Filters</span>
-            <span id="filters-count" class="tb-filters-count" hidden>0</span>
-          </button>
-          <div id="filters-popover" class="filters-popover" hidden>
-            <label class="tb-filter" for="vendor-filter-mirror">
-              <span class="tb-filter-prefix">Vendor</span>
-              <select id="vendor-filter-mirror" data-filter-mirror="vendor-filter"></select>
-            </label>
-            <label class="tb-filter" for="buyer-filter-mirror">
-              <span class="tb-filter-prefix">Buyer</span>
-              <select id="buyer-filter-mirror" data-filter-mirror="buyer-filter"></select>
-            </label>
-          </div>
-        </div>
-
-        <div class="tb-spacer"></div>
-
-        <div class="user-chip" aria-label="Current user">
-          <span class="user-avatar" id="user-avatar" aria-hidden="true">AD</span>
-          <span class="user-meta">
-            <b id="user-name">Admin</b>
-            <small id="user-role">Super Admin</small>
-          </span>
-          <svg class="user-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </div>
-      </div>
-
-      <div class="page-head">
-        <div class="tb-viewbar" id="tb-viewbar" hidden></div>
-      </div>
+      </header>
 
       <!-- Active view is rendered by js/app.js -->
       <main id="main"></main>
@@ -5570,6 +5660,62 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     }
     if (infoTip) infoTip.textContent = meta;
     return '';
+  }
+
+  const PAGE_HEADER_META = {
+    home: { crumbs: [{ label: 'Dashboard', route: 'home' }], filters: true },
+    containers: { crumbs: [{ label: 'Containers', route: 'containers' }], filters: true },
+    orders: { crumbs: [{ label: 'Purchase Orders', route: 'orders' }], filters: true },
+    vendors: { crumbs: [{ label: 'Vendors', route: 'vendors' }], filters: true },
+    followup: { crumbs: [{ label: 'Follow-Ups', route: 'followup' }], filters: true },
+  };
+
+  function selectedContainerBreadcrumbName(detailId) {
+    if (detailId) {
+      const record = findContainerRecord(detailId);
+      if (!record) return '';
+      if (record.kind === 'planner') return record.container.name || record.container.id || '';
+      return record.group.label || record.group.tracking || record.key || '';
+    }
+    if (state.containersView === 'plan') {
+      const active = state.plannerContainers.find((container) => container.id === state.plannerActiveContainerId);
+      if (active) return active.name || active.id || '';
+    }
+    return '';
+  }
+
+  function renderPageHeader(viewKey, detailId) {
+    const meta = PAGE_HEADER_META[viewKey] || PAGE_HEADER_META.home;
+    const crumbs = [
+      { label: 'Purchasing', route: 'home' },
+      ...meta.crumbs.map((crumb) => ({ ...crumb })),
+    ];
+
+    if (viewKey === 'containers') {
+      const containerName = selectedContainerBreadcrumbName(detailId);
+      if (containerName) crumbs.push({ label: containerName, route: '' });
+    }
+
+    const current = crumbs[crumbs.length - 1];
+    const titleEl = document.getElementById('page-title');
+    if (titleEl) titleEl.textContent = current.label;
+
+    const crumbEl = document.getElementById('breadcrumbs');
+    if (crumbEl) {
+      crumbEl.innerHTML = crumbs.map((crumb, index) => {
+        const isCurrent = index === crumbs.length - 1;
+        if (isCurrent) {
+          return `<span class="crumb-current" aria-current="page">${esc(crumb.label)}</span>`;
+        }
+        return `<a class="crumb-link" href="#${crumb.route}">${esc(crumb.label)}</a>`;
+      }).join('<span class="crumb-sep" aria-hidden="true">&gt;</span>');
+    }
+
+    const backBtn = document.getElementById('page-back');
+    if (backBtn) backBtn.hidden = viewKey === 'home';
+
+    const filters = document.getElementById('tb-filters');
+    if (filters) filters.hidden = !meta.filters;
   }
 
   function renderWarehouse(receipt) {
@@ -9850,9 +9996,6 @@ function renderContainersList(view) {
     const previousDetailId = state.lastRenderedDetailId;
     const planWorkspace = viewKey === 'containers' && state.containersView === 'plan' && !detailId;
 
-    const backBtn = document.getElementById('page-back');
-    if (backBtn) backBtn.hidden = viewKey === 'home';
-
     if (viewKey !== 'home') state.coverageModalOpen = false;
     if (!planWorkspace) {
       state.plannerAddContainerOpen = false;
@@ -9871,14 +10014,13 @@ function renderContainersList(view) {
     state._lastRenderedView = viewKey;
     syncGlobalFilters();
 
-    main.innerHTML = VIEWS[viewKey]();
+    const viewBody = VIEWS[viewKey]();
+    const viewbarMarkup = viewKey === 'containers'
+      ? `<div class="tb-viewbar" id="tb-viewbar">${renderContainersToolbar()}</div>`
+      : '';
+    main.innerHTML = `${viewbarMarkup}${viewBody}`;
 
-    const viewbar = document.getElementById('tb-viewbar');
-    if (viewbar) {
-      const showViewbar = viewKey === 'containers';
-      viewbar.hidden = !showViewbar;
-      viewbar.innerHTML = showViewbar ? renderContainersToolbar() : '';
-    }
+    renderPageHeader(viewKey, detailId);
 
     if (state.poDetailOpen) {
       main.insertAdjacentHTML('beforeend', renderPoDetailModal());
@@ -11010,7 +11152,8 @@ function renderContainersList(view) {
   if (navToggle) navToggle.addEventListener('click', toggleNav);
   const pageBack = document.getElementById('page-back');
   if (pageBack) pageBack.addEventListener('click', () => {
-    setView('home');
+    if (window.history.length > 1) window.history.back();
+    else setView('home');
   });
   const navBackdrop = document.getElementById('nav-backdrop');
   if (navBackdrop) navBackdrop.addEventListener('click', closeNavDrawer);
