@@ -2574,6 +2574,33 @@ button:disabled {
   min-width: 0;
 }
 
+.card.containers-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.containers-toolbar {
+  justify-content: flex-start;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+}
+
+.row.containers-toolbar-actions {
+  gap: 6px;
+  margin-left: auto;
+}
+
+.containers-pager {
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+
+.containers-empty {
+  padding: 16px;
+}
+
 .container-detail-backdrop {
   position: fixed;
   inset: 0;
@@ -8312,51 +8339,52 @@ function renderContainersList(view) {
     state.containersPage = Math.min(Math.max(1, state.containersPage), pages);
     const start = (state.containersPage - 1) * pageSize;
     const pageRows = allRows.slice(start, start + pageSize);
-    const realOnPage = pageRows.filter((row) => row.kind === 'real');
-    const receiptsOnPage = realOnPage.reduce((sum, row) => sum + row.group.receipts.length, 0);
-    const shared = allRows.filter((row) => row.kind === 'real' && row.group.receipts.length > 1).length;
+
+    if (!pageRows.length) {
+      return `<div class="sub containers-empty">No containers match these filters.</div>`;
+    }
 
     return `
-      <div class="row" style="margin-bottom:8px">
-        <span class="sub">${formatNumber(allRows.length)} container${allRows.length === 1 ? '' : 's'}</span>
-        <span class="row" style="gap:6px">
-          <button class="s" data-action="containers-expand-all"${pageRows.length ? '' : ' disabled'}>Expand all</button>
-          <button class="s" data-action="containers-collapse-all"${state.expandedContainerGroups.size ? '' : ' disabled'}>Collapse all</button>
-        </span>
+      <div class="sc">
+        <table class="planner-allocation-table">
+          <thead>
+            <tr>
+              <th>CONTAINER ID / TRACKING NO.</th>
+              <th>CONTAINER TYPE</th>
+              <th>PO INSIDE</th>
+              <th>PORT</th>
+              <th>SAILING DATE</th>
+              <th>ETA</th>
+              <th>WAREHOUSE</th>
+              <th>VENDOR SHIPMENTS</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${pageRows.map((row) => row.kind === 'planner' ? renderPlannerContainerRow(row.container) : renderRealContainerRow(row.group)).join('')}
+          </tbody>
+        </table>
       </div>
+      <div class="row containers-pager">
+        <span class="sub">Showing ${formatNumber(start + 1)}-${formatNumber(Math.min(allRows.length, start + pageSize))} of ${formatNumber(allRows.length)} rows</span>
+        <span class="row" style="gap:6px">
+          <button class="s" data-action="containers-page:1"${state.containersPage <= 1 ? ' disabled' : ''}>First</button>
+          <button class="s" data-action="containers-page:${state.containersPage - 1}"${state.containersPage <= 1 ? ' disabled' : ''}>Prev</button>
+          ${paginationButtons(pages, state.containersPage, 'containers-page')}
+          <button class="s" data-action="containers-page:${state.containersPage + 1}"${state.containersPage >= pages ? ' disabled' : ''}>Next</button>
+          <button class="s" data-action="containers-page:${pages}"${state.containersPage >= pages ? ' disabled' : ''}>Last</button>
+        </span>
+      </div>`;
+  }
 
-      ${pageRows.length ? `
-        <div class="card" style="padding:0;overflow:hidden">
-          <div class="sc">
-            <table class="planner-allocation-table">
-              <thead>
-                <tr>
-                  <th>CONTAINER ID / TRACKING NO.</th>
-                  <th>CONTAINER TYPE</th>
-                  <th>PO INSIDE</th>
-                  <th>PORT</th>
-                  <th>SAILING DATE</th>
-                  <th>ETA</th>
-                  <th>WAREHOUSE</th>
-                  <th>VENDOR SHIPMENTS</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${pageRows.map((row) => row.kind === 'planner' ? renderPlannerContainerRow(row.container) : renderRealContainerRow(row.group)).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <div class="row" style="margin-top:10px">
-          <span class="sub">Showing ${formatNumber(start + 1)}-${formatNumber(Math.min(allRows.length, start + pageSize))} of ${formatNumber(allRows.length)} rows</span>
-          <span class="row" style="gap:6px">
-            <button class="s" data-action="containers-page:1"${state.containersPage <= 1 ? ' disabled' : ''}>First</button>
-            <button class="s" data-action="containers-page:${state.containersPage - 1}"${state.containersPage <= 1 ? ' disabled' : ''}>Prev</button>
-            ${paginationButtons(pages, state.containersPage, 'containers-page')}
-            <button class="s" data-action="containers-page:${state.containersPage + 1}"${state.containersPage >= pages ? ' disabled' : ''}>Next</button>
-            <button class="s" data-action="containers-page:${pages}"${state.containersPage >= pages ? ' disabled' : ''}>Last</button>
-          </span>
-        </div>` : `<div class="sub">No containers match these filters.</div>`}`;
+  function renderContainerExpandButtons(view) {
+    const allRows = filteredContainerRows(view);
+    const pageSize = state.containersPageSize;
+    const pages = Math.max(1, Math.ceil(allRows.length / pageSize));
+    const page = Math.min(Math.max(1, state.containersPage), pages);
+    const pageRows = allRows.slice((page - 1) * pageSize, page * pageSize);
+    return `
+      <button class="s" data-action="containers-expand-all"${pageRows.length ? '' : ' disabled'}>Expand all</button>
+      <button class="s" data-action="containers-collapse-all"${state.expandedContainerGroups.size ? '' : ' disabled'}>Collapse all</button>`;
   }
 
   function renderContainersShipments(view) {
@@ -8372,24 +8400,29 @@ function renderContainersList(view) {
     const typeOptions = ['ContRec', 'LCL', 'CustCon', 'Internal'];
 
     return `
-      <div class="card row" style="justify-content:flex-start">
-        <input type="search" id="containers-search" placeholder="Container, invoice, PO or vendor" value="${attr(state.containersQuery)}" style="min-width:280px">
-        <select id="containers-type">
-          <option value="">All receipt types</option>
-          ${typeOptions.map((type) => `<option value="${attr(type)}"${state.containersType === type ? ' selected' : ''}>${esc(type)}</option>`).join('')}
-        </select>
-        <select id="containers-status">
-          <option value="">All statuses</option>
-          ${statusOptions.map(([value, label]) => `<option value="${attr(value)}"${state.containersStatus === value ? ' selected' : ''}>${esc(label)}</option>`).join('')}
-        </select>
-      </div>
-      <div id="containers-list-host">${renderContainersList(view)}</div>`;
+      <div class="card containers-card">
+        <div class="row containers-toolbar">
+          <input type="search" id="containers-search" placeholder="Container, invoice, PO or vendor" value="${attr(state.containersQuery)}" style="min-width:280px">
+          <select id="containers-type">
+            <option value="">All receipt types</option>
+            ${typeOptions.map((type) => `<option value="${attr(type)}"${state.containersType === type ? ' selected' : ''}>${esc(type)}</option>`).join('')}
+          </select>
+          <select id="containers-status">
+            <option value="">All statuses</option>
+            ${statusOptions.map(([value, label]) => `<option value="${attr(value)}"${state.containersStatus === value ? ' selected' : ''}>${esc(label)}</option>`).join('')}
+          </select>
+          <span id="containers-expand-controls" class="row containers-toolbar-actions">${renderContainerExpandButtons(view)}</span>
+        </div>
+        <div id="containers-list-host">${renderContainersList(view)}</div>
+      </div>`;
   }
 
   function updateContainersList() {
     const host = document.getElementById('containers-list-host');
     if (!host) return;
     host.innerHTML = renderContainersList(state.containersView);
+    const controls = document.getElementById('containers-expand-controls');
+    if (controls) controls.innerHTML = renderContainerExpandButtons(state.containersView);
   }
 
   function renderContainers() {
