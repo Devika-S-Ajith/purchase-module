@@ -1417,18 +1417,18 @@ button.s.icon-btn.danger-icon:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   padding: 0;
-  border: 1px solid #D7DCE3;
+  border: 0;
   border-radius: 6px;
-  background: #fff;
+  background: transparent;
   color: #6B7280;
   cursor: pointer;
 }
 
 .planner-detail-edit:hover {
-  background: #F7F8FA;
+  background: #F1F3F4;
   color: #202124;
 }
 
@@ -5094,6 +5094,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     plannerPendingMultiAssignment: null,
     plannerAddContainerOpen: false,
     plannerEditContainerId: '',
+    plannerEditContainerMode: 'edit',
     poDetailOpen: '',
 
     simulatedReceipts: {},
@@ -6370,10 +6371,11 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     render();
   }
 
-  function openPlannerEditContainer(containerId) {
+  function openPlannerEditContainer(containerId, mode = 'edit') {
     const container = state.plannerContainers.find((row) => row.id === containerId);
     if (!container) return;
     state.plannerEditContainerId = container.id;
+    state.plannerEditContainerMode = mode === 'ship' ? 'ship' : 'edit';
     render();
     setTimeout(() => {
       const input = document.getElementById('planner-edit-container-name');
@@ -6387,6 +6389,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
   function closePlannerEditContainer() {
     if (!state.plannerEditContainerId) return;
     state.plannerEditContainerId = '';
+    state.plannerEditContainerMode = 'edit';
     render();
   }
 
@@ -6403,6 +6406,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       return false;
     }
 
+    const shipMode = state.plannerEditContainerMode === 'ship';
     const previousDetails = vendorDetailsFor({ kind: 'planner', key: container.id, container });
     const previousName = container.name;
     const previousEta = previousDetails.eta || container.etaDate || '';
@@ -6415,7 +6419,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     const eta = String(values.eta || '').trim();
     const warehouse = String(values.warehouse || '').trim();
     const invoice = String(values.invoice || '').trim();
-    const vessel = String(values.vessel || '').trim();
     const notes = String(values.notes || '').trim();
 
     container.name = safeContainerName(typed, container.id, previousName);
@@ -6427,7 +6430,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
     const nextDetails = Object.assign({}, previousDetails, {
       invoice,
-      vessel,
       etd,
       eta,
       port,
@@ -6448,9 +6450,14 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     }
 
     state.plannerEditContainerId = '';
+    state.plannerEditContainerMode = 'edit';
     clearSummaryCache();
     persistDemoState();
     render();
+    if (shipMode) {
+      markContainerShipped(container.id);
+      return true;
+    }
     const overCapacity = plannerUsedCbm(container) > container.capacity;
     showToast(
       `${container.name} details saved${overCapacity ? ' — allocations now exceed the selected capacity.' : '.'}`
@@ -6518,7 +6525,10 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     }
     state.plannerContainers = state.plannerContainers.filter((row) => row.id !== containerId);
     if (state.plannerActiveContainerId === containerId) state.plannerActiveContainerId = '';
-    if (state.plannerEditContainerId === containerId) state.plannerEditContainerId = '';
+    if (state.plannerEditContainerId === containerId) {
+      state.plannerEditContainerId = '';
+      state.plannerEditContainerMode = 'edit';
+    }
     syncPlannerAssigned();
     clearSummaryCache();
     persistDemoState();
@@ -6552,6 +6562,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     state.plannerContainers = state.plannerContainers.filter((container) => !containerIsEditable(container));
     state.plannerActiveContainerId = '';
     state.plannerEditContainerId = '';
+    state.plannerEditContainerMode = 'edit';
     state.plannerSelectedLineId = null;
     syncPlannerAssigned();
     clearSummaryCache();
@@ -8078,10 +8089,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     const hasBlocks = container.assignments.length > 0;
     const overCapacity = fill > 100;
     const locked = !editable || overCapacity;
-    const details = vendorDetailsFor({ kind: 'planner', key: container.id, container });
-    const port = container.port || details.port || '';
-    const etd = container.sailingDate || details.etd || '';
-    const eta = container.etaDate || details.eta || '';
 
     return `
       <div class="card planner-container-card" data-container-card="${attr(container.id)}" data-planner-zone="${attr(container.id)}">
@@ -8117,14 +8124,11 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         </div>`}
         <div class="planner-selected-head planner-selected-head-compact">
           <div class="planner-inline-stats">
-            <span class="planner-inline-stat"><span>Allocated</span><b>${formatNumber(units)} units</b></span>
             <span class="planner-inline-stat"><span>Capacity</span><b>${formatNumber(container.capacity)} CBM</b></span>
+            <span class="planner-inline-stat"><span>Allocated</span><b>${formatNumber(units)} units</b></span>
             <span class="planner-inline-stat"><span>Remaining</span><b class="${overCapacity ? 'late' : ''}">${formatCbmNumber(remainingCbm)} CBM</b></span>
-            <span class="planner-inline-stat"><span>Port</span><b>${esc(port || '—')}</b></span>
-            <span class="planner-inline-stat"><span>ETD</span><b>${etd ? formatDate(etd) : '—'}</b></span>
-            <span class="planner-inline-stat"><span>ETA</span><b>${eta ? formatDate(eta) : '—'}</b></span>
             <button type="button" class="planner-detail-edit" data-action="edit-container:${attr(container.id)}" aria-label="Edit container details" title="Edit container details">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
             </button>
           </div>
           <div class="container-actions planner-actions">
@@ -8349,6 +8353,9 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
   function renderPlannerEditContainerDialog() {
     const container = state.plannerContainers.find((row) => row.id === state.plannerEditContainerId);
     if (!container) return '';
+    const shipMode = state.plannerEditContainerMode === 'ship';
+    const title = shipMode ? 'Ship Container' : 'Edit Container';
+    const submitLabel = shipMode ? 'Confirm Shipment' : 'Save Details';
     const details = vendorDetailsFor({ kind: 'planner', key: container.id, container });
     const typeOptions = Object.entries(CONTAINER_TYPES)
       .map(([key, value]) => `<option value="${attr(key)}"${container.type === value.label || container.type === key ? ' selected' : ''}>${esc(value.label)} · ${formatNumber(value.capacity)} CBM</option>`)
@@ -8361,9 +8368,9 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         <form id="planner-edit-container-form" class="modal-card planner-add-container-modal planner-edit-container-modal" role="dialog" aria-modal="true" aria-labelledby="planner-edit-container-title">
           <div class="modal-head">
             <div>
-              <h2 id="planner-edit-container-title">Edit Container</h2>
+              <h2 id="planner-edit-container-title">${title}</h2>
             </div>
-            <button type="button" class="modal-close" data-action="close-edit-container" aria-label="Close Edit Container">×</button>
+            <button type="button" class="modal-close" data-action="close-edit-container" aria-label="Close ${title}">×</button>
           </div>
           <div class="planner-edit-container-grid">
             <label class="planner-edit-field">
@@ -8397,19 +8404,14 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
               <span class="field-label">Invoice / booking no.</span>
               <input id="planner-edit-container-invoice" name="containerInvoice" type="text" value="${attr(details.invoice || '')}" placeholder="Vendor invoice or booking no.">
             </label>
-            <label class="planner-edit-field">
-              <span class="field-label">Vessel / carrier</span>
-              <input id="planner-edit-container-vessel" name="containerVessel" type="text" value="${attr(details.vessel || '')}" placeholder="Vessel or carrier">
-            </label>
             <label class="planner-edit-field full">
               <span class="field-label">Notes</span>
               <textarea id="planner-edit-container-notes" name="containerNotes" rows="2" placeholder="Delays, partial shipment, documents, other PO in the same container…">${esc(details.notes || '')}</textarea>
             </label>
           </div>
-          <div class="sub">Changes update planning, tracking, and container details in this browser.</div>
           <div class="modal-actions">
             <button type="button" class="s" data-action="close-edit-container">Cancel</button>
-            <button type="submit" class="p">Save Details</button>
+            <button type="submit" class="p">${submitLabel}</button>
           </div>
         </form>
       </div>`;
@@ -9855,6 +9857,7 @@ function renderContainersList(view) {
     if (!planWorkspace) {
       state.plannerAddContainerOpen = false;
       state.plannerEditContainerId = '';
+      state.plannerEditContainerMode = 'edit';
     }
     document.body.classList.toggle('plan-workspace', planWorkspace);
     if (state._lastRenderedView !== viewKey || !document.getElementById('nav').children.length) {
@@ -10530,7 +10533,7 @@ function renderContainersList(view) {
         break;
 
       case 'ship-container':
-        markContainerShipped(args[0]);
+        openPlannerEditContainer(args[0], 'ship');
         break;
 
       case 'arrive-container':
@@ -10725,7 +10728,6 @@ function renderContainersList(view) {
         eta: fieldValue('planner-edit-container-eta'),
         warehouse: fieldValue('planner-edit-container-warehouse'),
         invoice: fieldValue('planner-edit-container-invoice'),
-        vessel: fieldValue('planner-edit-container-vessel'),
         notes: fieldValue('planner-edit-container-notes'),
       });
       return;
