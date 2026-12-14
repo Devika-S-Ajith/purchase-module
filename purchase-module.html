@@ -4676,6 +4676,12 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
   const lineRows = decodeTable('detail');
   const receiptRows = decodeTable('receipt');
 
+  const PRODUCT_ITEM_ID_PATTERN = /^[A-Z]{3}-[A-Z0-9]{4,}$/;
+
+  function isProductItemId(value) {
+    return PRODUCT_ITEM_ID_PATTERN.test(String(value || '').trim().toUpperCase());
+  }
+
   const poById = new Map();
   const lineById = new Map();
 
@@ -4694,6 +4700,8 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
   });
 
   lineRows.forEach((raw) => {
+    if (!isProductItemId(raw.itemId)) return;
+
     const line = Object.assign({}, raw, {
       id: Number(raw.id),
       ordered: raw.ordered == null ? 0 : Number(raw.ordered),
@@ -5049,7 +5057,8 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     const id = String(raw && raw.id ? raw.id : `C-${index + 1}`);
     const type = String((raw && raw.type) || '40HC');
     const capacity = Number(raw && raw.capacity) || (CONTAINER_TYPES[type] ? CONTAINER_TYPES[type].capacity : CONTAINER_TYPES['40HC'].capacity);
-    const assignments = Array.isArray(raw && raw.assignments) ? raw.assignments : [];
+    const assignments = (Array.isArray(raw && raw.assignments) ? raw.assignments : [])
+      .filter((assignment) => assignment && lineById.has(Number(assignment.lineId)));
 
     return {
       id,
@@ -6195,7 +6204,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                 }).join('')}
               </tbody>
             </table>
-          </div>` : '<div class="sub">This PO has no line items in the detail export.</div>'}
+          </div>` : '<div class="sub">This PO has no product line items.</div>'}
       </div>`;
   }
 
