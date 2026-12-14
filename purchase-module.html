@@ -2154,8 +2154,12 @@ button.s.icon-btn.danger-icon:hover {
 }
 
 .detail h3 {
-  margin: 18px 0 8px;
+  margin: 14px 0 6px;
   font-size: 13px;
+}
+
+.detail h3 .sub {
+  font-weight: 400;
 }
 
 .detail-grid {
@@ -2175,13 +2179,28 @@ button.s.icon-btn.danger-icon:hover {
 }
 
 .order-table {
-  min-width: 1420px;
+  min-width: 0;
+  table-layout: fixed;
 }
 
-.order-table-scroll {
+.order-table th,
+.order-table td {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.order-table td {
+  overflow-wrap: anywhere;
+}
+
+.order-table td .tag {
+  display: inline-block;
+  white-space: normal;
+}
+
+.sc.order-table-scroll {
   max-width: 100%;
-  max-height: 72vh;
-  overflow: auto;
+  overflow: visible;
 }
 
 .order-table-scroll > .order-table > thead th {
@@ -2204,17 +2223,9 @@ button.s.icon-btn.danger-icon:hover {
   justify-content: flex-end;
 }
 
-.detail-lines-header {
-  justify-content: flex-start;
-}
-
 .detail-lines-scroll {
   max-width: 100%;
-  max-height: min(52vh, 520px);
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  overscroll-behavior: contain;
+  overflow: visible;
 }
 
 .detail-lines-scroll:focus-visible {
@@ -2222,8 +2233,14 @@ button.s.icon-btn.danger-icon:hover {
   outline-offset: 2px;
 }
 
+.detail .compact-table,
 .detail-lines-table {
-  min-width: 940px;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.detail .sc {
+  overflow: visible;
 }
 
 .detail-lines-table thead th {
@@ -2235,6 +2252,14 @@ button.s.icon-btn.danger-icon:hover {
 
 .detail-lines-table td {
   overflow-wrap: anywhere;
+}
+
+.detail-lines-table input[type="date"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 6px;
 }
 
 tr.total-row td {
@@ -2574,12 +2599,14 @@ button:disabled {
   min-width: 0;
 }
 
-.card.containers-card {
+.card.containers-card,
+.card.orders-card {
   padding: 0;
   overflow: hidden;
 }
 
-.containers-toolbar {
+.containers-toolbar,
+.orders-toolbar {
   justify-content: flex-start;
   padding: 12px 16px;
   border-bottom: 1px solid var(--line);
@@ -2591,13 +2618,15 @@ button:disabled {
   margin-left: auto;
 }
 
-.containers-pager {
+.containers-pager,
+.order-pager.bottom {
   padding: 10px 16px;
   border-top: 1px solid var(--line);
   background: var(--card);
 }
 
-.containers-empty {
+.containers-empty,
+.orders-empty {
   padding: 16px;
 }
 
@@ -3082,29 +3111,8 @@ button:disabled {
   min-width: 0;
 }
 
-.po-ready-scroll {
-  max-height: 230px;
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-
-.po-ready-scroll thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--card);
-}
-
-.po-ready-scroll input[type="date"] {
-  width: 100%;
-  min-height: 30px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 0 6px;
-  background: var(--card);
-  color: var(--ink);
-  font: inherit;
+.po-containers-block > .sc {
+  min-width: 0;
 }
 
 .container-title-btn {
@@ -5855,31 +5863,34 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         `<div class="sub">${formatNumber(HEALTH.counts.posWithLines)} PO with lines in export · ${SEGMENT_LABELS[state.segmentFilter] || 'All segments'}</div>`
       )}
 
-      <div class="card row" style="justify-content:flex-start">
-        <input
-          type="search"
-          id="order-search"
-          placeholder="Search PO, vendor, item or description"
-          value="${attr(state.searchQuery)}"
-        >
-        <select id="order-status">${statusOptions}</select>
-        <select id="order-page-size">
-          <option value="25"${state.orderPageSize === 25 ? ' selected' : ''}>25 / page</option>
-          <option value="50"${state.orderPageSize === 50 ? ' selected' : ''}>50 / page</option>
-          <option value="100"${state.orderPageSize === 100 ? ' selected' : ''}>100 / page</option>
-        </select>
-        <label class="check" for="include-header-only">
-          <input type="checkbox" id="include-header-only"${state.includeHeaderOnly ? ' checked' : ''}>
-          Include header-only PO (${formatNumber(HEALTH.counts.headerOnlyPos)})
-        </label>
-        ${state.orderBucketFilter ? `
-          <span class="row" style="gap:6px">
-            <span class="tag info">${esc(state.orderBucketFilter)} filter</span>
-            <button class="s" data-action="clear-order-bucket">Clear</button>
-          </span>` : ''}
-      </div>
+      <div class="card orders-card">
+        <div class="row orders-toolbar">
+          <input
+            type="search"
+            id="order-search"
+            placeholder="Search PO, vendor, item or description"
+            value="${attr(state.searchQuery)}"
+            style="min-width:280px"
+          >
+          <select id="order-status">${statusOptions}</select>
+          <select id="order-page-size">
+            <option value="25"${state.orderPageSize === 25 ? ' selected' : ''}>25 / page</option>
+            <option value="50"${state.orderPageSize === 50 ? ' selected' : ''}>50 / page</option>
+            <option value="100"${state.orderPageSize === 100 ? ' selected' : ''}>100 / page</option>
+          </select>
+          <label class="check" for="include-header-only">
+            <input type="checkbox" id="include-header-only"${state.includeHeaderOnly ? ' checked' : ''}>
+            Include header-only PO (${formatNumber(HEALTH.counts.headerOnlyPos)})
+          </label>
+          ${state.orderBucketFilter ? `
+            <span class="row" style="gap:6px">
+              <span class="tag info">${esc(state.orderBucketFilter)} filter</span>
+              <button class="s" data-action="clear-order-bucket">Clear</button>
+            </span>` : ''}
+        </div>
 
-      <div class="card" id="order-table"></div>`;
+        <div id="order-table"></div>
+      </div>`;
   }
 
   function paginationButtons(pages, current, action = 'page') {
@@ -5940,9 +5951,21 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     const pageRows = rows.slice(start, start + pageSize);
 
     host.innerHTML = pageRows.length ? `
-      ${orderPager(rows, start, pageSize, pages, 'top')}
       <div class="sc order-table-scroll">
         <table class="order-table">
+          <colgroup>
+            <col style="width:14%">
+            <col style="width:9%">
+            <col style="width:4%">
+            <col style="width:8%">
+            <col style="width:9%">
+            <col style="width:8%">
+            <col style="width:8%">
+            <col style="width:8%">
+            <col style="width:9%">
+            <col style="width:12%">
+            <col style="width:11%">
+          </colgroup>
           <thead>
             <tr>
               <th>PO</th>
@@ -5962,12 +5985,9 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
             ${pageRows.map(({ po, summary }) => renderOrderRow(po, summary)).join('')}
           </tbody>
         </table>
-      </div>` : `
-      <div class="row" style="margin-bottom:8px">
-        <span class="sub">0 PO</span>
-        <span class="sub">Page 1 of 1</span>
       </div>
-      <div class="sub">No PO match the current filters.</div>`;
+      ${orderPager(rows, start, pageSize, pages, 'bottom')}` : `
+      <div class="sub orders-empty">No PO match the current filters.</div>`;
 
     if (previousScroll && host.querySelector) {
       const nextScrollHost = host.querySelector('.order-table-scroll');
@@ -6015,23 +6035,17 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       </tr>
       ${expanded ? `
         <tr class="sub2">
-          <td colspan="12">${renderOrderDetail(po, summary)}</td>
+          <td colspan="11">${renderOrderDetail(po, summary)}</td>
         </tr>` : ''}`;
   }
 
   function renderOrderDetail(po, summary) {
     const headerFields = [
-      ['PO', po.po],
-      ['Vendor', po.vendorId || '—'],
-      ['Purchaser', `${po.purchaser || '—'}${po.buyer && po.buyer !== po.purchaser ? ` (shown as ${po.buyer})` : ''}`],
       ['PO date', po.poDate ? formatDate(po.poDate) : '—'],
-      ['FOB', po.fob ? `${po.fob}${po.port && po.port !== po.fob ? ` → ${po.port}` : ''}` : '—'],
-      ['Marking', po.marking || '—'],
       ['Ready date', po.readyDate ? formatDate(po.readyDate) : '—'],
-      ['Segment', SEGMENT_LABELS[po.segment] || po.segment || '—'],
-      ['PO age', summary.ageDays == null ? '—' : `${formatNumber(summary.ageDays)} days`],
-      ['PO value', formatValue(summary.totalValue)],
-      ['Open PO ($)', '$' + formatValue(summary.openValue)],
+      ['FOB', po.fob ? `${po.fob}${po.port && po.port !== po.fob ? ` → ${po.port}` : ''}` : '—'],
+      ['PO($)', formatValue(summary.totalValue)],
+      ['OPEN PO($)', formatValue(summary.openValue)],
     ];
 
     const headerGrid = headerFields.map(([label, value]) => `
@@ -6039,7 +6053,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         <div class="sub">${esc(label)}</div>
         <div>${esc(value)}</div>
       </div>`).join('');
-    const hasOpenReceipt = poHasOpenReceipt(po);
+    const confirmation = poConfirmation(po.po);
 
     return `
       <div class="detail">
@@ -6049,7 +6063,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         ${renderPoVendorConfirmation(po)}
         ${renderPoContainers(po)}
 
-        <h3>Receipts</h3>
+        <h3>Receipts${po.receipts.length ? ` <span class="sub">(${formatNumber(po.receipts.length)})</span>` : ''}</h3>
         ${po.receipts.length ? `
           <div class="sc">
             <table class="compact-table">
@@ -6060,14 +6074,10 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                   <th>ETA</th>
                   <th>COMPLETED</th>
                   <th>TRACKING / CONTAINER</th>
-                  <th>TYPE</th>
-                  <th>WAREHOUSE</th>
-                  <th>MATCH</th>
                 </tr>
               </thead>
               <tbody>
                 ${po.receipts.map((receipt) => {
-                  const warehouse = renderWarehouse(receipt);
                   return `
                     <tr>
                       <td class="mono">${esc(receipt.invoiceNo)}</td>
@@ -6079,22 +6089,13 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                         : `<span class="sub">${esc(TRACKING_UNAVAILABLE)}</span>`}
                         ${receipt.reference ? `<br><span class="sub">Reference: ${esc(receipt.reference)}</span>` : ''}
                         ${receipt.containerId ? `<br><span class="sub">Container ${esc(receipt.containerId)}</span>` : ''}</td>
-                      <td>${esc(receipt.type || '—')}</td>
-                      <td title="${attr(warehouse.title)}">${esc(warehouse.label)}</td>
-                      <td>${esc(receipt.matchType || '—')}</td>
                     </tr>`;
                 }).join('')}
               </tbody>
             </table>
           </div>` : '<div class="sub">No receipt matched to this PO.</div>'}
 
-        <h3>Lines</h3>
-        <div class="row detail-lines-header" style="margin-bottom:8px">
-          <div class="sub">
-            Completed is derived from ordered minus PO balance in this export. Planned is assigned to a draft or booked container. “In container” is on a container marked Shipped. “In transit” also includes open receipts.
-          </div>
-          ${po.lines.length ? `<span class="sub">${formatNumber(po.lines.length)} lines · all shown; scroll the line table to review.</span>` : ''}
-        </div>
+        <h3>Lines${po.lines.length ? ` <span class="sub">(${formatNumber(po.lines.length)})</span>` : ''}</h3>
         ${po.lines.length ? `
           <div class="sc detail-lines-scroll" tabindex="0" aria-label="Line items for PO ${attr(po.po)}">
             <table class="compact-table detail-lines-table">
@@ -6104,12 +6105,8 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                   <th>DESCRIPTION</th>
                   <th class="n">ORDERED</th>
                   <th class="n">RECEIVED</th>
-                  <th class="n">PLANNED</th>
-                  <th class="n">IN CONTAINER</th>
                   <th class="n">BALANCE</th>
-                  <th class="n">UNPLANNED</th>
-                  <th class="n">PRICE</th>
-                  <th class="n">CBM</th>
+                  <th>READY DATE</th>
                   <th>STATUS</th>
                 </tr>
               </thead>
@@ -6117,22 +6114,15 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                 ${po.lines.map((line) => {
                   const effective = effectiveBalance(line);
                   const status = lineStatus(line);
-                  const open = openUnitsForLine(line);
-                  const shipped = shippedUnitsForLine(line);
-                  const planned = Math.max(0, Math.min(plannedUnitsForLine(line), open - shipped));
-                  const unplanned = unplannedUnitsForLine(line);
+                  const readyDate = confirmation.readyDates[line.id] || '';
                   return `
                     <tr>
                       <td class="mono">${esc(line.itemId || '—')}</td>
                       <td>${esc(line.description || '—')}</td>
                       <td class="n">${formatNumber(line.ordered)}</td>
                       <td class="n">${formatNumber(receivedUnitsForLine(line))}</td>
-                      <td class="n">${planned ? formatNumber(planned) : '—'}</td>
-                      <td class="n">${shipped ? formatNumber(shipped) : '—'}</td>
                       <td class="n">${formatNumber(effective)}</td>
-                      <td class="n">${hasOpenReceipt ? '<span class="sub">In Transit</span>' : unplanned > 0 ? `<span class="late">${formatNumber(unplanned)}</span>` : shipped > 0 ? '<span class="sub">In Transit</span>' : '0'}</td>
-                      <td class="n">${line.price ? line.price.toFixed(3) : '—'}</td>
-                      <td class="n">${line.cbm > 0 ? formatCbm(line.cbm) : '<span class="sub">—</span>'}</td>
+                      <td><input type="date" data-po-line-ready="${attr(po.po)}:${line.id}" value="${attr(readyDate)}" aria-label="Ready date for ${attr(line.itemId || 'line')}"></td>
                       <td>${status === 'Check data' ? renderTag('bad', status, 'Balance is negative or greater than ordered quantity') : renderStatusTag(status)}</td>
                     </tr>`;
                 }).join('')}
@@ -8649,25 +8639,6 @@ function renderContainersList(view) {
             <textarea data-po-notes="${attr(po.po)}" rows="2" placeholder="Vendor confirmation notes…">${esc(confirmation.notes || '')}</textarea>
           </label>
         </div>
-        ${po.lines.length ? `
-          <div class="sc po-ready-scroll">
-            <table class="compact-table">
-              <thead><tr><th>ITEM</th><th>DESCRIPTION</th><th>READY DATE</th><th>UNPLANNED</th></tr></thead>
-              <tbody>
-                ${po.lines.map((line) => {
-                  const readyDate = confirmation.readyDates[line.id] || '';
-                  const unplanned = unplannedUnitsForLine(line);
-                  return `
-                    <tr>
-                      <td class="mono">${esc(line.itemId || '—')}</td>
-                      <td>${esc(line.description || '—')}</td>
-                      <td><input type="date" data-po-line-ready="${attr(po.po)}:${line.id}" value="${attr(readyDate)}"></td>
-                      <td class="n">${unplanned > 0 ? `<span class="late">${formatNumber(unplanned)}</span>` : '0'}</td>
-                    </tr>`;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>` : ''}
       </div>`;
   }
 
@@ -8691,12 +8662,12 @@ function renderContainersList(view) {
       <div class="po-containers-block">
         <div class="row">
           <h3>Containers</h3>
-          <span class="sub">Blocks assigned to this PO</span>
+          <span class="sub">Linked to this PO</span>
         </div>
         ${blocks.length ? `
           <div class="sc">
             <table class="compact-table">
-              <thead><tr><th>CONTAINER</th><th>TYPE</th><th>BLOCKS</th><th class="n">ITEMS</th><th>STATUS</th></tr></thead>
+              <thead><tr><th>CONTAINER</th><th class="n">ITEMS</th><th>STATUS</th></tr></thead>
               <tbody>
                 ${blocks.map(({ container, assignments }) => {
                   const statusKey = containerStatusKey(container);
@@ -8704,8 +8675,6 @@ function renderContainersList(view) {
                   return `
                     <tr>
                       <td><a href="#containers/${encodeURIComponent(container.id)}" data-action="open-container:${attr(container.id)}"><b>${esc(container.name)}</b></a></td>
-                      <td>${esc(container.type)}</td>
-                      <td>${assignments.map(({ assignment }) => renderTag('', assignment.block || 'B1')).join(' ')}</td>
                       <td class="n">${formatNumber(assignments.reduce((sum, { assignment }) => sum + assignment.units, 0))}</td>
                       <td>${renderTag(status.variant, status.label)}</td>
                     </tr>`;
