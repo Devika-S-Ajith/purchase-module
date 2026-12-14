@@ -599,15 +599,11 @@ h3 {
   padding: 12px 14px;
 }
 
-.vendors-card {
-  padding: 20px;
-}
-
 .section-head {
   margin-bottom: 7px;
 }
 
-.vendors-card .section-head {
+.top-vendors-card .section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -617,7 +613,7 @@ h3 {
   padding: 0;
 }
 
-.vendors-card .section-head h2 {
+.top-vendors-card .section-head h2 {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -628,7 +624,7 @@ h3 {
   color: var(--text);
 }
 
-.vendors-card .section-head h2::before {
+.top-vendors-card .section-head h2::before {
   content: '';
   display: inline-block;
   width: 3px;
@@ -638,7 +634,7 @@ h3 {
   flex: 0 0 auto;
 }
 
-.vendors-card .section-head button.s {
+.top-vendors-card .section-head button.s {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -658,11 +654,11 @@ h3 {
   border-radius: 8px;
 }
 
-.vendors-card .section-head button.s:hover {
+.top-vendors-card .section-head button.s:hover {
   background: var(--brand-tint);
 }
 
-.vendors-card .section-head button.s:focus-visible {
+.top-vendors-card .section-head button.s:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
@@ -2669,12 +2665,13 @@ button:disabled {
 
 .card.containers-card,
 .card.orders-card,
+.card.vendors-card,
 .card.followup-category {
   padding: 0;
   overflow: hidden;
 }
 
-.card.vendors-card {
+.card.top-vendors-card {
   padding: 20px;
   overflow: hidden;
 }
@@ -4973,6 +4970,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
   const state = {
     vendorFilter: '',
+    vendorFilterTemporary: false,
     buyerFilter: '',
     segmentFilter: 'all',
     coverageModalOpen: false,
@@ -5712,7 +5710,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           </button>
         </div>
 
-        <section class="card vendors-card">
+        <section class="card vendors-card top-vendors-card">
           <div class="row section-head">
             <h2>Top 10 Vendors</h2>
             <button class="s" data-action="view-all-vendors" title="View all vendors" aria-label="View all vendors">View All Vendors</button>
@@ -5722,7 +5720,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
               <thead><tr><th>Vendor</th><th class="n">Open PO ($)</th><th class="n">Completed %</th><th class="n">Needs Action</th><th>Next ETA</th></tr></thead>
               <tbody>
                 ${visibleVendors.map((vendor) => `
-                  <tr>
+                  <tr${vendor.vendor === '(blank)' ? '' : ` class="lk" data-action="vendor-orders:${attr(vendor.vendor)}"`}>
                     <td><b>${esc(vendor.vendor)}</b>${vendorName(vendor.vendor) ? `<span class="sub">${esc(vendorName(vendor.vendor))}</span>` : ''}${vendorCode(vendor.vendor) ? `<span class="sub">Code: ${esc(vendorCode(vendor.vendor))}</span>` : ''}</td>
                     <td class="n">$${formatValue(vendor.openValue)}</td>
                     <td class="n">${vendor.poCount ? `${Math.round((vendor.receivedPos / vendor.poCount) * 100)}%` : '—'}</td>
@@ -10124,6 +10122,7 @@ function renderContainersList(view) {
 
       case 'vendors-all':
         state.vendorFilter = '';
+        state.vendorFilterTemporary = false;
         state.buyerFilter = '';
         state.segmentFilter = 'all';
         state.vendorQuery = '';
@@ -10133,6 +10132,7 @@ function renderContainersList(view) {
 
       case 'view-all-vendors':
         state.vendorFilter = '';
+        state.vendorFilterTemporary = false;
         state.vendorQuery = '';
         state.vendorPage = 1;
         syncGlobalFilters();
@@ -10170,6 +10170,7 @@ function renderContainersList(view) {
 
       case 'vendor-orders':
         state.vendorFilter = args[0] || '';
+        state.vendorFilterTemporary = true;
         state.searchQuery = '';
         state.statusFilter = '';
         state.orderBucketFilter = '';
@@ -10627,6 +10628,7 @@ function renderContainersList(view) {
       case 'vendor-filter':
       case 'vendor-filter-mirror':
         state.vendorFilter = event.target.value;
+        state.vendorFilterTemporary = false;
         state.orderPage = 1;
         state.vendorPage = 1;
         closeFiltersPopover();
@@ -10717,6 +10719,11 @@ function renderContainersList(view) {
   }
 
   window.addEventListener('hashchange', () => {
+    if (state.vendorFilterTemporary && parseRoute().view !== 'orders') {
+      state.vendorFilter = '';
+      state.vendorFilterTemporary = false;
+      syncGlobalFilters();
+    }
     state.expandedOrders = new Set(state.expandedOrders);
     closeNavDrawer();
     render();
