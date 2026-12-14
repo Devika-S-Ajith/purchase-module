@@ -313,8 +313,8 @@ aside#nav {
   gap: 12px;
   align-items: center;
   padding: 0 24px;
-  height: var(--topbar-h);
-  min-height: var(--topbar-h);
+  height: 48px;
+  min-height: 48px;
   background: var(--card);
   border-bottom: 1px solid var(--line);
   position: sticky;
@@ -401,7 +401,7 @@ aside#nav {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ink);
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -416,6 +416,7 @@ aside#nav {
   overflow-x: auto;
   scrollbar-width: none;
 }
+.breadcrumbs[hidden] { display: none !important; }
 .breadcrumbs::-webkit-scrollbar { display: none; }
 .page-header .tb-info {
   width: 24px;
@@ -5686,14 +5687,15 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
   function renderPageHeader(viewKey, detailId) {
     const meta = PAGE_HEADER_META[viewKey] || PAGE_HEADER_META.home;
-    const crumbs = [
-      { label: 'Purchasing', route: 'home' },
-      ...meta.crumbs.map((crumb) => ({ ...crumb })),
-    ];
+    const crumbs = meta.crumbs.map((crumb) => ({ ...crumb }));
 
     if (viewKey === 'containers') {
       const containerName = selectedContainerBreadcrumbName(detailId);
       if (containerName) crumbs.push({ label: containerName, route: '' });
+    }
+
+    if (viewKey !== 'home') {
+      crumbs.unshift({ label: 'Dashboard', route: 'home' });
     }
 
     const current = crumbs[crumbs.length - 1];
@@ -5702,13 +5704,17 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
     const crumbEl = document.getElementById('breadcrumbs');
     if (crumbEl) {
-      crumbEl.innerHTML = crumbs.map((crumb, index) => {
-        const isCurrent = index === crumbs.length - 1;
-        if (isCurrent) {
-          return `<span class="crumb-current" aria-current="page">${esc(crumb.label)}</span>`;
-        }
-        return `<a class="crumb-link" href="#${crumb.route}">${esc(crumb.label)}</a>`;
-      }).join('<span class="crumb-sep" aria-hidden="true">&gt;</span>');
+      const showCrumbs = viewKey !== 'home';
+      crumbEl.hidden = !showCrumbs;
+      crumbEl.innerHTML = showCrumbs
+        ? crumbs.map((crumb, index) => {
+          const isCurrent = index === crumbs.length - 1;
+          if (isCurrent) {
+            return `<span class="crumb-current" aria-current="page">${esc(crumb.label)}</span>`;
+          }
+          return `<a class="crumb-link" href="#${crumb.route}">${esc(crumb.label)}</a>`;
+        }).join('<span class="crumb-sep" aria-hidden="true">&gt;</span>')
+        : '';
     }
 
     const backBtn = document.getElementById('page-back');
