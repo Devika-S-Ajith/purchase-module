@@ -595,18 +595,76 @@ h3 {
   align-items: stretch;
 }
 
-.dashboard-list,
-.vendors-card {
+.dashboard-list {
   padding: 12px 14px;
+}
+
+.vendors-card {
+  padding: 20px;
 }
 
 .section-head {
   margin-bottom: 7px;
 }
 
-.section-head button.s {
-  min-height: 28px;
-  padding: 0 8px;
+.vendors-card .section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+  margin: 0 0 14px;
+  padding: 0;
+}
+
+.vendors-card .section-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  line-height: 1.2;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.vendors-card .section-head h2::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--brand);
+  flex: 0 0 auto;
+}
+
+.vendors-card .section-head button.s {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  height: 34px;
+  min-height: 34px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--brand);
+  background: var(--card);
+  border: 1px solid var(--brand);
+  border-radius: 8px;
+}
+
+.vendors-card .section-head button.s:hover {
+  background: var(--brand-tint);
+}
+
+.vendors-card .section-head button.s:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 
 .dashboard-table {
@@ -2611,9 +2669,13 @@ button:disabled {
 
 .card.containers-card,
 .card.orders-card,
-.card.vendors-card,
 .card.followup-category {
   padding: 0;
+  overflow: hidden;
+}
+
+.card.vendors-card {
+  padding: 20px;
   overflow: hidden;
 }
 
@@ -5653,7 +5715,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         <section class="card vendors-card">
           <div class="row section-head">
             <h2>Top 10 Vendors</h2>
-            <button class="s" data-action="view-all-vendors" title="View all vendors" aria-label="View all vendors" style="min-width:32px;padding:4px 8px;font-size:12px;line-height:1;display:inline-flex;align-items:center;gap:4px">View All Vendors</button>
+            <button class="s" data-action="view-all-vendors" title="View all vendors" aria-label="View all vendors">View All Vendors</button>
           </div>
           <div class="sc">
             <table class="dashboard-table vendors-table">
