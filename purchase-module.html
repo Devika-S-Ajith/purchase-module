@@ -356,7 +356,7 @@ aside#nav {
   gap: 16px;
   width: 100%;
   padding: 16px 24px;
-  background: var(--card);
+  background: transparent;
   border-bottom: 1px solid var(--line);
   min-width: 0;
 }
@@ -418,13 +418,6 @@ aside#nav {
 }
 .breadcrumbs[hidden] { display: none !important; }
 .breadcrumbs::-webkit-scrollbar { display: none; }
-.page-header .tb-info {
-  width: 24px;
-  height: 24px;
-  min-height: 24px;
-  padding: 0;
-}
-
 .crumb-link {
   color: var(--brand);
   font-size: 13px;
@@ -3856,24 +3849,6 @@ a { color: var(--brand); }
   text-overflow:ellipsis;
   min-width:0;
 }
-.tb-info {
-  width:28px; height:28px; border:0; background:transparent; color:var(--muted);
-  display:inline-flex; align-items:center; justify-content:center; border-radius:999px; cursor:pointer; position:relative; flex:0 0 auto;
-}
-.tb-info:hover { background:#F7F7F8; color:var(--brand); }
-.tb-info[hidden] { display:none !important; }
-.tb-info-tip {
-  display:none;
-  position:absolute;
-  top:calc(100% + 8px);
-  left:50%;
-  transform:translateX(-50%);
-  background:#1F2430; color:#fff; font-size:12px; line-height:1.35; font-weight:500;
-  padding:8px 10px; border-radius:8px; white-space:normal; width:max-content; max-width:280px;
-  box-shadow:0 4px 10px rgba(16,24,40,.18); z-index:40; text-align:left;
-}
-.tb-info:hover .tb-info-tip, .tb-info:focus-visible .tb-info-tip { display:block; }
-
 .tb-sep { width:1px; height:24px; background:var(--line); flex:0 0 auto; margin:0 16px; }
 
 .tb-filters { display:flex; align-items:center; gap:10px; flex:0 0 auto; }
@@ -4711,14 +4686,6 @@ tr.po-list-row:focus:not(:focus-visible) { outline: none; }
         <div class="page-header-heading">
           <div class="page-header-title-row">
             <h1 id="page-title" class="page-header-title">Dashboard</h1>
-            <button id="page-meta-info" class="tb-info" type="button" aria-label="Page info" hidden>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="9"></circle>
-                <line x1="12" y1="10" x2="12" y2="16"></line>
-                <circle cx="12" cy="7" r=".75" fill="currentColor" stroke="none"></circle>
-              </svg>
-              <span id="page-meta-tip" class="tb-info-tip" role="tooltip"></span>
-            </button>
             <span id="page-meta" class="sr-only" hidden></span>
           </div>
           <nav id="breadcrumbs" class="breadcrumbs" aria-label="Breadcrumb"></nav>
@@ -5058,6 +5025,18 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
   function attr(value) {
     return esc(value);
+  }
+
+  function displayValueOrDash(value) {
+    const text = String(value == null ? '' : value).trim();
+    return text && text !== '?' ? text : '-';
+  }
+
+  function renderPoReference(poNumber) {
+    const id = String(poNumber || '');
+    if (!id) return '-';
+    const label = esc(id);
+    return poById.has(id) ? `<a href="#orders" data-action="openpo:${attr(id)}">${label}</a>` : label;
   }
 
   function renderTag(variant, label, title = '') {
@@ -5680,20 +5659,12 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
   function renderHeader(title, subtitle, extra = '') {
     const titleEl = document.getElementById('page-title');
     const metaEl = document.getElementById('page-meta');
-    const infoBtn = document.getElementById('page-meta-info');
-    const infoTip = document.getElementById('page-meta-tip');
     if (titleEl) titleEl.textContent = title;
     const meta = [subtitle, extra].filter(Boolean).join(' ');
     if (metaEl) {
       metaEl.textContent = meta;
       metaEl.hidden = !meta;
     }
-    if (infoBtn) {
-      infoBtn.hidden = !meta;
-      infoBtn.setAttribute('aria-label', meta ? `Page info: ${meta}` : 'Page info');
-      infoBtn.setAttribute('title', meta || '');
-    }
-    if (infoTip) infoTip.textContent = meta;
     return '';
   }
 
@@ -5711,10 +5682,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       if (!record) return '';
       if (record.kind === 'planner') return record.container.name || record.container.id || '';
       return record.group.label || record.group.tracking || record.key || '';
-    }
-    if (state.containersView === 'plan') {
-      const active = state.plannerContainers.find((container) => container.id === state.plannerActiveContainerId);
-      if (active) return active.name || active.id || '';
     }
     return '';
   }
@@ -6346,10 +6313,10 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       <tr class="po-list-row" data-action="open-po-detail:${attr(po.po)}" data-po-row-id="${attr(po.po)}" tabindex="0" role="button" aria-label="Open PO ${attr(po.po)}">
         <td><button type="button" class="planner-po-link mono" data-action="open-po-detail:${attr(po.po)}">${esc(po.po)}</button>${tags.length ? ` ${tags.join(' ')}` : ''}</td>
 
-        <td title="${attr(purchaserTitle(po.purchaser))}">${esc(po.buyer || '?')}</td>
+        <td title="${attr(displayValueOrDash(purchaserTitle(po.purchaser)))}">${esc(displayValueOrDash(po.buyer))}</td>
         <td class="n">${formatNumber(summary.lineCount)}</td>
         <td class="n">${formatNumber(summary.ordered)}</td>
-        <td class="n" title="Completed is derived as ordered minus PO balance in this export">${summary.receivedPct == null ? '?' : `${summary.receivedPct.toFixed(0)}%`}</td>
+        <td class="n" title="Completed is derived as ordered minus PO balance in this export">${summary.receivedPct == null ? '-' : `${summary.receivedPct.toFixed(0)}%`}</td>
         <td class="n">${formatNumber(planned)}</td>
         <td class="n">${formatNumber(summary.balance)}</td>
         <td class="n" title="${hasOpenReceipt ? 'Open balance is covered by an open receipt' : shipped > 0 ? 'Open balance is partly or fully on shipped containers' : 'Open balance with no open receipt and some balance not planned'}">${hasOpenReceipt ? '<span class="sub">In Transit</span>' : unplanned > 0 ? `<span class="late">${formatNumber(unplanned)}</span>` : shipped > 0 ? '<span class="sub">In Transit</span>' : '0'}</td>
@@ -7558,7 +7525,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
   function renderContainerPos(pos, limit = 3) {
     if (!pos.length) return '—';
     const shown = pos.slice(0, limit)
-      .map((po) => `<a href="#orders" data-action="openpo:${attr(po.po)}">${esc(po.po)}</a>`)
+      .map((po) => renderPoReference(po.po))
       .join(', ');
     const extra = pos.length - limit;
     return `<span title="${attr(pos.map((po) => po.po).join(', '))}">${shown}${extra > 0 ? ` +${formatNumber(extra)}` : ''}</span>`;
@@ -7794,7 +7761,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                 ${summary.rows.map((row) => `
                   <tr>
                     <td>${esc(row.po ? row.po.vendorId || '—' : '—')}</td>
-                    <td>${row.po ? `<a href="#orders" data-action="openpo:${attr(row.po.po)}"><b>${esc(row.po.po)}</b></a>` : '—'}</td>
+                    <td>${row.po ? `<b>${renderPoReference(row.po.po)}</b>` : '—'}</td>
                     <td><span class="mono">${esc(row.line.itemId || '—')}</span><div class="sub">${esc(row.line.description || '—')}</div></td>
                     <td class="n">${formatNumber(row.line.ordered)}</td>
                     <td class="n">
@@ -7860,7 +7827,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                   return `
                     <tr>
                       <td>${esc(po.vendorId || '—')}</td>
-                      <td><a href="#orders" data-action="openpo:${attr(po.po)}"><b>${esc(po.po)}</b></a></td>
+                      <td><b>${renderPoReference(po.po)}</b></td>
                       <td><span class="sub">Contents are not in the export</span></td>
                       <td class="n">${formatNumber(summary.ordered)}</td>
                       <td class="n"><span class="sub">—</span></td>
@@ -7899,7 +7866,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
               ${group.receipts.map((receipt) => `
                 <tr>
                   <td class="mono">${esc(receipt.invoiceNo)}${receipt.reference ? `<div class="sub">Reference: ${esc(receipt.reference)}</div>` : ''}</td>
-                  <td>${receipt.matchPo ? `<a href="#orders" data-action="openpo:${attr(receipt.matchPo)}"><b>${esc(receipt.matchPo)}</b></a>` : '<span class="sub">No matching PO</span>'}</td>
+                  <td>${receipt.matchPo ? `<b>${renderPoReference(receipt.matchPo)}</b>` : '<span class="sub">No matching PO</span>'}</td>
                   <td>${esc(receipt.vendorId || '—')}</td>
                   <td>${receipt.etaDate ? `${formatDate(receipt.etaDate)}<div class="sub">${esc(relativeEta(receipt.etaDate))}</div>` : '—'}</td>
                   <td>${renderReceiptReceivedDate(receipt, 'Not yet')}</td>
@@ -8353,7 +8320,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                 const dateText = isReceived
                   ? (receipt.receivedDate ? `Received ${formatDate(receipt.receivedDate)}` : 'Received')
                   : (eta ? `ETA ${formatDate(eta)}` : '');
-                const lateDays = (!isReceived && eta && eta < AS_OF) ? daysBetween(eta, AS_OF) : 0;
+                const lateDays = (!isReceived && eta && eta < AS_OF) ? diffDays(eta, AS_OF) : 0;
                 let pillClass = 'is-transit';
                 let pillLabel = 'In Transit';
                 if (isReceived) { pillClass = 'is-received'; pillLabel = 'Received'; }
@@ -8375,8 +8342,8 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       const searchText = `${line.itemId || ''} ${line.description || ''}`.toLowerCase();
       const itemCell = `
             <div class="po-item-wrap">
-              <div class="po-item-id">${esc(line.itemId || '?')}</div>
-              <div class="po-item-desc" title="${attr(line.description || '')}">${esc(line.description || '?')}</div>
+              <div class="po-item-id">${esc(displayValueOrDash(line.itemId))}</div>
+              <div class="po-item-desc" title="${attr(displayValueOrDash(line.description))}">${esc(displayValueOrDash(line.description))}</div>
             </div>`;
 
       let containersCell = '<span class="po-containers-empty">-</span>';
@@ -8692,7 +8659,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     const detailRows = group.receipts.map((receipt) => `
                 <tr>
                   <td class="mono">${esc(receipt.invoiceNo || '-')}</td>
-                  <td>${receipt.matchPo ? `<a href="#orders" data-action="openpo:${attr(receipt.matchPo)}"><b>${esc(receipt.matchPo)}</b></a>` : '<span class="sub">-</span>'}</td>
+                  <td>${receipt.matchPo ? `<b>${renderPoReference(receipt.matchPo)}</b>` : '<span class="sub">-</span>'}</td>
                   <td>${esc(receipt.vendorId || '-')}</td>
                   <td>${esc(receipt.type || '-')}</td>
                   <td>${esc(receipt.port || '-')}</td>
@@ -9950,6 +9917,18 @@ function renderContainersList(view) {
     const viewKey = route.view;
     const detailId = route.detailId;
     const poDetailId = route.poDetailId || '';
+    if (poDetailId && !poById.has(poDetailId)) {
+      state.poDetailOpen = '';
+      state.poDetailOpenedFromApp = false;
+      state.lastRenderedPoDetailId = '';
+      try {
+        window.history.replaceState(null, '', '#orders');
+      } catch (error) {
+        location.hash = 'orders';
+        return;
+      }
+      return render();
+    }
     const previousDetailId = state.lastRenderedDetailId;
     const previousPoDetailId = state.lastRenderedPoDetailId || '';
     const planWorkspace = viewKey === 'containers' && state.containersView === 'plan' && !detailId;
@@ -10575,9 +10554,11 @@ function renderContainersList(view) {
         const poId = args[0] || '';
         if (poId) {
           const po = poById.get(poId);
-          if (po && state.segmentFilter !== 'all' && po.segment !== state.segmentFilter) {
-            state.segmentFilter = po.segment;
+          if (!po) {
+            showToast('PO details are not available.');
+            break;
           }
+          if (state.segmentFilter !== 'all' && po.segment !== state.segmentFilter) state.segmentFilter = po.segment;
           poDetailOpener = actionEl.closest('tr[data-po-row-id]') || actionEl.closest('tr') || actionEl;
           state.poDetailOpenedFromApp = true;
           location.hash = `purchase-orders/${encodeURIComponent(poId)}`;
@@ -10623,6 +10604,10 @@ function renderContainersList(view) {
 
       case 'open-po-detail': {
         const poId = args.join(':');
+        if (!poById.has(poId)) {
+          showToast('PO details are not available.');
+          break;
+        }
         poDetailOpener = actionEl.closest('tr[data-po-row-id]') || actionEl.closest('tr') || actionEl;
         state.poDetailOpenedFromApp = true;
         location.hash = `purchase-orders/${encodeURIComponent(poId)}`;
