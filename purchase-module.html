@@ -6344,7 +6344,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
     return `
       <tr class="po-list-row" data-action="open-po-detail:${attr(po.po)}" data-po-row-id="${attr(po.po)}" tabindex="0" role="button" aria-label="Open PO ${attr(po.po)}">
-        <td><b>${esc(po.po)}</b>${tags.length ? ` ${tags.join(' ')}` : ''}</td>
+        <td><button type="button" class="planner-po-link mono" data-action="open-po-detail:${attr(po.po)}">${esc(po.po)}</button>${tags.length ? ` ${tags.join(' ')}` : ''}</td>
 
         <td title="${attr(purchaserTitle(po.purchaser))}">${esc(po.buyer || '?')}</td>
         <td class="n">${formatNumber(summary.lineCount)}</td>
