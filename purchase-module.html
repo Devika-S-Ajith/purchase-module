@@ -6350,7 +6350,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
         <td class="n">${formatNumber(summary.lineCount)}</td>
         <td class="n">${formatNumber(summary.ordered)}</td>
         <td class="n" title="Completed is derived as ordered minus PO balance in this export">${summary.receivedPct == null ? '?' : `${summary.receivedPct.toFixed(0)}%`}</td>
-        <td class="n">${planned ? formatNumber(planned) : '?'}</td>
+        <td class="n">${formatNumber(planned)}</td>
         <td class="n">${formatNumber(summary.balance)}</td>
         <td class="n" title="${hasOpenReceipt ? 'Open balance is covered by an open receipt' : shipped > 0 ? 'Open balance is partly or fully on shipped containers' : 'Open balance with no open receipt and some balance not planned'}">${hasOpenReceipt ? '<span class="sub">In Transit</span>' : unplanned > 0 ? `<span class="late">${formatNumber(unplanned)}</span>` : shipped > 0 ? '<span class="sub">In Transit</span>' : '0'}</td>
         <td>${renderEtaCell(summary)}</td>
@@ -8379,7 +8379,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
               <div class="po-item-desc" title="${attr(line.description || '')}">${esc(line.description || '?')}</div>
             </div>`;
 
-      let containersCell = '<span class="po-containers-empty">?</span>';
+      let containersCell = '<span class="po-containers-empty">-</span>';
       if (row.itemContainers.length > 0) {
         containersCell = `<div class="po-container-list">${row.itemContainers.map((alloc) => {
           const name = alloc.containerId
