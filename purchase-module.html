@@ -4887,7 +4887,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
   const RECEIPT_STATUS_LABELS = {
     'Received': 'Received',
-    'In transit': 'On the way',
+    'In transit': 'In transit',
     'Overdue': 'Past ETA',
     'No ETA': 'No ETA',
     'Unmatched': 'No matching PO',
@@ -8779,21 +8779,14 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     }
   }
 
-  function realGroupMatchesStatus(group, status) {
-    if (!status) return true;
-    return group.receipts.some((receipt) => getReceiptStatus(receipt) === status);
-  }
-
   function filteredContainerRows(view) {
     const query = String(state.containersQuery || '').trim().toLowerCase();
     const type = state.containersType;
-    const status = state.containersStatus;
 
     return containerRecordsForView(view).filter((record) => {
       if (record.kind === 'planner') {
         const container = record.container;
         if (type) return false;
-        if (status && !(view === 'water' && status === 'In transit') && !(view === 'arrived' && status === 'Received')) return false;
         if (state.vendorFilter && !plannerContainerVendors(container).includes(state.vendorFilter)) return false;
         if (state.buyerFilter && !plannerContainerPos(container).some((po) => po.buyer === state.buyerFilter)) return false;
         return !query || plannerContainerSearchText(container).includes(query);
@@ -8801,7 +8794,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
       const group = record.group;
       if (type && !group.receipts.some((receipt) => receipt.type === type)) return false;
-      if (!realGroupMatchesStatus(group, status)) return false;
       if (state.vendorFilter && !group.receipts.some((receipt) => receipt.vendorId === state.vendorFilter)) return false;
       if (state.buyerFilter && !group.receipts.some((receipt) => receipt.poRef && receipt.poRef.buyer === state.buyerFilter)) return false;
       return !query || realGroupSearchText(group).includes(query);
@@ -8998,15 +8990,6 @@ function renderContainersList(view) {
   }
 
   function renderContainersShipments(view) {
-    const statusOptions = view === 'arrived'
-      ? [['Received', 'Received']]
-      : [
-        ['In transit', 'On the way'],
-        ['Overdue', 'Past ETA'],
-        ['No ETA', 'No ETA'],
-        ['Unmatched', 'No matching PO'],
-        ['Invalid data', 'Invalid data'],
-      ];
     const typeOptions = ['ContRec', 'LCL', 'CustCon', 'Internal'];
 
     return `
@@ -9016,10 +8999,6 @@ function renderContainersList(view) {
           <select id="containers-type">
             <option value="">All receipt types</option>
             ${typeOptions.map((type) => `<option value="${attr(type)}"${state.containersType === type ? ' selected' : ''}>${esc(type)}</option>`).join('')}
-          </select>
-          <select id="containers-status">
-            <option value="">All statuses</option>
-            ${statusOptions.map(([value, label]) => `<option value="${attr(value)}"${state.containersStatus === value ? ' selected' : ''}>${esc(label)}</option>`).join('')}
           </select>
           <span id="containers-expand-controls" class="row containers-toolbar-actions">${renderContainerExpandButtons(view)}</span>
         </div>
@@ -10590,7 +10569,7 @@ function renderContainersList(view) {
 
       case 'ship-on-way':
         state.containersView = 'water';
-        state.containersStatus = 'In transit';
+        state.containersStatus = '';
         state.containersQuery = '';
         state.containersType = '';
         state.containersPage = 1;
@@ -11306,12 +11285,6 @@ function renderContainersList(view) {
 
       case 'containers-type':
         state.containersType = event.target.value;
-        state.containersPage = 1;
-        updateContainersList();
-        break;
-
-      case 'containers-status':
-        state.containersStatus = event.target.value;
         state.containersPage = 1;
         updateContainersList();
         break;
