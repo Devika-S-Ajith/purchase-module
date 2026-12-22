@@ -1,5 +1,9 @@
 # Purchase Module
 
+## Navigation
+
+- Products is accessed from the Dashboard Quick Access row (not the sidebar).
+
 ## Purchase Orders
 
 - Rows open the PO popup (route `#purchase-orders/<po>`); inline expansion is removed.
@@ -10,5 +14,5 @@
 ## Dashboard - Product Row
 
 - Below the KPI cards, the Dashboard shows a two-card product row: **Stock Status** and **Most Urgent Products**.
-- **Stock Status** shows a donut chart of Out Of Stock, Low Stock and In Stock with the total product count in the centre and each category's count and percentage beside it; Backorder is shown separately as a highlighted summary below.
+- **Stock Status** shows a donut chart of Out Of Stock, Low Stock and In Stock (with the Backorder share in matching blue) with the total product count in the centre and each category's count and percentage beside it; Backorder is shown separately as a highlighted summary below.
 - **Most Urgent Products** lists the top four priority products with their stock status and required/shortage quantity on the right; the View All Products link is in the panel header.

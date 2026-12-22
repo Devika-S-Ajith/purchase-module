@@ -1947,20 +1947,24 @@ button.s.icon-btn.danger-icon:hover {
   gap: 14px;
 }
 
-.modal-close {
-  flex: 0 0 auto;
+.modal-card button.modal-close, .modal-card .modal-close, button.modal-close, .modal-close {
+  flex: 0 0 32px;
   width: 32px;
+  height: 32px;
   min-height: 32px;
-  padding: 0;
+  padding: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-color: transparent !important;
   border-radius: 50%;
   background: var(--acc-soft) !important;
   color: var(--acc-strong) !important;
-  font-size: 21px;
+  font-size: 20px;
   line-height: 1;
 }
 
-.modal-close:hover {
+button.modal-close:hover, .modal-close:hover {
   background: var(--acc) !important;
   color: var(--accfg) !important;
 }
@@ -2024,31 +2028,43 @@ button.s.icon-btn.danger-icon:hover {
 }
 
 .modal-card.product-modal {
-  width: min(1120px, calc(100vw - 32px));
-  max-height: calc(100vh - 32px);
+  width: min(880px, calc(100vw - 24px));
+  max-height: min(84vh, 760px);
   overflow: hidden;
   gap: 0;
   padding: 0;
 }
 .product-modal-head {
-  padding: 18px 20px;
+  padding: 14px 18px;
   border-bottom: 1px solid var(--line);
   align-items: flex-start;
 }
-.product-modal-heading { min-width: 0; display: grid; gap: 6px; }
-.product-modal-heading h2 { margin: 0; font-size: 22px; line-height: 1.25; color: var(--ink); }
+.product-modal-heading { flex: 1 1 auto; min-width: 0; display: grid; gap: 4px; }
+.product-modal-heading h2 { margin: 0; font-size: 18px; line-height: 1.25; color: var(--ink); }
+.product-detail-title { align-items: center; gap: 8px; }
 .product-modal-body {
-  padding: 16px 20px 20px;
-  overflow: auto;
+  padding: 12px 16px 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
   display: grid;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
-.product-modal-section { padding: 14px 16px; }
-.product-modal-section .section-head h2 { font-size: 15px; }
+.product-modal-section { padding: 12px 14px; min-width: 0; }
+.product-modal-section .section-head { align-items: center; margin-bottom: 10px; }
+.product-modal-section .section-head h2 { font-size: 14px; }
+.product-modal-section .sc { overflow: visible; max-width: 100%; }
+.product-modal-section table { min-width: 0; }
+.product-modal-section th,
+.product-modal-section td { white-space: normal !important; overflow-wrap: anywhere; vertical-align: top; }
+.product-modal-section .dashboard-table th,
+.product-modal-section .dashboard-table td { padding: 5px 6px; }
+.product-detail-grid { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.product-metric { padding: 9px 11px; }
+.product-metric b { margin-top: 2px; font-size: 18px; }
 @media (max-width: 700px) {
   .modal-card.product-modal { width: calc(100vw - 20px); max-height: calc(100vh - 20px); }
-  .product-modal-head, .product-modal-body { padding-left: 14px; padding-right: 14px; }
+  .product-modal-head, .product-modal-body { padding-left: 12px; padding-right: 12px; }
 }
 
 .coverage-segments {
@@ -3913,7 +3929,10 @@ a { color: var(--brand); }
   padding: 7px 16px;
   border-bottom: 1px solid var(--line);
   min-width: 0;
+  cursor: default;
+  transition: background-color 120ms ease;
 }
+.pa-urgent-row:hover { background: #F8F9FB; }
 .pa-urgent-main { min-width: 0; display: grid; gap: 1px; }
 .pa-id {
   background: none;
@@ -4038,11 +4057,11 @@ a { color: var(--brand); }
 .product-detail-title .mono { color: var(--brand); font-weight: 700; }
 .product-detail-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
 }
 .product-metric {
-  padding: 12px 14px;
+  padding: 9px 11px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--card);
@@ -4055,8 +4074,8 @@ a { color: var(--brand); }
 }
 .product-metric b {
   display: block;
-  margin-top: 4px;
-  font-size: 22px;
+  margin-top: 2px;
+  font-size: 18px;
   line-height: 1.2;
   font-weight: 700;
   color: var(--ink);
@@ -6573,29 +6592,30 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     const r = 42;
     const circumference = 2 * Math.PI * r;
     const gap = totalProducts > 1 ? 1.8 : 0;
-    let offset = 0;
-    const segments = chartItems.map((item) => {
+    const backorderSegment = { key: 'Backorder', count: counts.Backorder, color: '#3E78D8' };
+    const segmentItems = [...chartItems, backorderSegment];
+    let arcOffset = 0;
+    const arcs = segmentItems.map((item) => {
       const length = totalProducts ? (item.count / totalProducts) * circumference : 0;
       const dash = Math.max(0, length - gap);
-      const segment = { ...item, dash: `${dash} ${Math.max(circumference - dash, 0)}`, offset: -offset };
-      offset += length;
-      return segment;
+      const arc = { ...item, dash: `${dash} ${Math.max(circumference - dash, 0)}`, offset: -arcOffset };
+      arcOffset += length;
+      return arc;
     });
 
     const urgent = attentionProducts().slice(0, 4);
-    const ariaLabel = `Stock status breakdown of ${totalProducts} products: ${[...chartItems.map((item) => `${item.key} ${item.count}`), `Backorder ${counts.Backorder}`].join(', ')}`;
+    const ariaLabel = `Stock status breakdown of ${totalProducts} products: ${segmentItems.map((item) => `${item.key} ${item.count}`).join(', ')}`;
 
     return `
       <section class="products-attention-row" aria-label="Products needing attention">
         <section class="card pa-card">
           <div class="pa-card-head">
             <h2>Stock Status</h2>
-            <a class="pa-link" href="#products">View Products With Issues <span aria-hidden="true">&rarr;</span></a>
           </div>
           <div class="pa-stock-body">
             <svg class="pa-donut" viewBox="0 0 100 100" role="img" aria-label="${attr(ariaLabel)}">
-              <circle cx="50" cy="50" r="${r}" fill="none" stroke="#EDF0F4" stroke-width="8"></circle>
-              ${segments.map((seg) => `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${seg.color}" stroke-width="8" stroke-dasharray="${seg.dash}" stroke-dashoffset="${seg.offset}" transform="rotate(-90 50 50)"></circle>`).join('')}
+              <circle cx="50" cy="50" r="${r}" fill="none" stroke="#FFFFFF" stroke-width="8"></circle>
+              ${arcs.map((seg) => `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${seg.color}" stroke-width="8" stroke-dasharray="${seg.dash}" stroke-dashoffset="${seg.offset}" transform="rotate(-90 50 50)"></circle>`).join('')}
               <text x="50" y="49" text-anchor="middle" class="pa-donut-total">${formatNumber(totalProducts)}</text>
               <text x="50" y="61" text-anchor="middle" class="pa-donut-label">Total Products</text>
             </svg>
@@ -6725,6 +6745,10 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
               <span class="qa-icon" aria-hidden="true">${navIcon('vendors')}</span>
               <span class="qa-text">Vendors</span>
             </button>
+            <a class="qa-link" href="#products">
+              <span class="qa-icon" aria-hidden="true">${navIcon('products')}</span>
+              <span class="qa-text">Products</span>
+            </a>
           </div>
         </div>
 
@@ -7066,12 +7090,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
   }
 
   function renderProductDetail(product) {
-    const coveragePct = product.requiredQty
-      ? Math.min(100, Math.round((product.availableStock / product.requiredQty) * 100))
-      : 100;
-    const availablePct = product.requiredQty
-      ? Math.min(100, (product.availableStock / product.requiredQty) * 100)
-      : 100;
     const totalAllocated = product.allocations.reduce((sum, a) => sum + a.allocatedQty, 0);
 
     return `
@@ -7092,7 +7110,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
           <div class="product-modal-body">
             <div class="card product-modal-section">
-              <div class="row section-head"><h2>Stock Position</h2><span class="sub">As of ${formatDate(AS_OF)}</span></div>
+              <div class="row section-head"><h2>Stock Position</h2></div>
               <div class="product-detail-grid">
                 <div class="product-metric${product.availableStock === 0 ? ' hot' : ''}">
                   <span class="sub">Available Stock</span>
@@ -7118,18 +7136,13 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                   <span class="sub">${product.nextEta ? esc(relativeEta(product.nextEta)) : 'No future ETA'}</span>
                 </div>
               </div>
-              <div style="margin-top:12px">
-                <div class="row" style="margin-bottom:6px"><span class="sub">On-hand coverage of requirement</span><b>${coveragePct}%</b></div>
-                <div class="pipe" aria-hidden="true"><span style="width:${availablePct}%;background:var(--chart-received)"></span><span style="width:${100 - availablePct}%;background:var(--chart-risk)"></span></div>
-                <div class="coverage-legend"><span><i style="background:var(--chart-received)"></i>Available stock</span><span><i style="background:var(--chart-risk)"></i>Shortfall to cover</span></div>
-              </div>
             </div>
 
             <section class="card product-modal-section">
               <div class="row section-head"><h2>Related Purchase Orders</h2><span class="sub">Open balances for ${esc(product.code)}</span></div>
               <div class="sc">
                 <table class="dashboard-table">
-                  <thead><tr><th>PO</th><th>Vendor</th><th class="n">Ordered</th><th class="n">Open Balance</th><th>PO Date</th><th>Container</th><th>ETA</th><th>Shipment Status</th></tr></thead>
+                  <thead><tr><th>PO</th><th class="n">Ordered</th><th class="n">Open Balance</th><th>PO Date</th><th>Container</th><th>ETA</th><th>Shipment Status</th></tr></thead>
                   <tbody>
                     ${product.purchaseOrders.length ? product.purchaseOrders.map((order) => {
                       const containerRef = order.container && order.container !== 'Not assigned' ? order.container : '';
@@ -7137,7 +7150,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                       return `
                       <tr>
                         <td><a class="mono" href="#purchase-orders/${attr(order.po)}">${esc(order.po)}</a></td>
-                        <td><b>${esc(order.vendorId)}</b>${vendorName(order.vendorId) ? `<span class="sub">${esc(vendorName(order.vendorId))}</span>` : ''}</td>
                         <td class="n">${formatNumber(order.ordered)}</td>
                         <td class="n"><b>${formatNumber(order.balance)}</b></td>
                         <td>${formatDate(order.poDate)}</td>
@@ -7145,27 +7157,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                         <td>${order.eta ? `<b>${formatDate(order.eta)}</b><span class="sub">${esc(relativeEta(order.eta))}</span>` : '-'}</td>
                         <td>${shipmentStatusTag(order.shipmentStatus)}</td>
                       </tr>`;
-                    }).join('') : '<tr><td colspan="8" class="empty-state">No open purchase order lines for this product.</td></tr>'}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-
-            <section class="card product-modal-section">
-              <div class="row section-head"><h2>Vendors</h2><span class="sub">${formatNumber(product.vendors.length)} vendor${product.vendors.length === 1 ? '' : 's'}</span></div>
-              <div class="sc">
-                <table class="dashboard-table">
-                  <thead><tr><th>Vendor</th><th>Code</th><th>Contact</th><th>Phone / Email</th><th class="n">Open PO Qty</th><th>POs</th></tr></thead>
-                  <tbody>
-                    ${product.vendors.length ? product.vendors.map((vendor) => `
-                      <tr>
-                        <td><b>${esc(vendor.id)}</b><span class="sub">${esc(vendor.name)}</span></td>
-                        <td class="mono">${esc(vendor.code)}</td>
-                        <td>${esc(vendor.contact.name || '-')}</td>
-                        <td>${vendor.contact.phone ? contactPhoneLink(vendor.contact.phone) : '-'}${vendor.contact.emails.length ? `<span class="sub">${vendor.contact.emails.slice(0, 2).map(contactEmailLink).join(', ')}</span>` : ''}</td>
-                        <td class="n"><b>${formatNumber(vendor.openQty)}</b></td>
-                        <td class="mono">${vendor.pos.map((po) => `<a href="#purchase-orders/${attr(po)}">${esc(po)}</a>`).join(', ') || '-'}<span class="sub"><button class="link-btn" data-action="vendor-orders:${attr(vendor.id)}">View vendor orders</button></span></td>
-                      </tr>`).join('') : '<tr><td colspan="6" class="empty-state">No vendor information available.</td></tr>'}
+                    }).join('') : '<tr><td colspan="7" class="empty-state">No open purchase order lines for this product.</td></tr>'}
                   </tbody>
                 </table>
               </div>
@@ -7191,7 +7183,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                   </tbody>
                 </table>
               </div>
-              <div class="sub" style="margin-top:8px">Allocated quantities distribute this product's open PO balances across the containers linked to those POs (as of ${formatDate(AS_OF)}).</div>
+              <div class="sub" style="margin-top:8px">Allocated quantities distribute this product's open PO balances across the containers linked to those POs.</div>
             </section>
           </div>
         </section>
@@ -10796,7 +10788,6 @@ function renderContainersList(view) {
   const NAVIGATION = [
     ['OVERVIEW', [
       ['home', 'Purchasing Dashboard'],
-      ['products', 'Products'],
     ]],
   ];
 
