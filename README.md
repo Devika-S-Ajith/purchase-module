@@ -9,7 +9,6 @@
 
 ## Dashboard - Product Row
 
-- Below the KPI cards, the Dashboard shows a three-card product row: **Product Actions**, **Stock Status** and **Most Urgent Products**.
-- **Product Actions** groups stock status counts (Out Of Stock, Low Stock, Backorder) and quick actions (Plan Items, Review POs). Stock rows link to the Products page (unfiltered, since status is not encoded in the Products route); Plan Items opens Containers (Plan); Review POs opens Purchase Orders with the Open PO filter.
-- **Stock Status** shows a donut chart and three status tiles computed from the same product data, plus **Arriving Soon** and **Not Planned** sub-cards with their status breakdowns. The product mock data has no warehouse field, so the two sub-cards use Arriving Soon (In Transit with ETA within 14 days) and Not Planned (products with no container plan) instead of the two warehouse sub-cards.
-- **Most Urgent Products** lists the top four priority products with required/short quantities and their action links, plus a View All Products link.
+- Below the KPI cards, the Dashboard shows a two-card product row: **Stock Status** and **Most Urgent Products**.
+- **Stock Status** shows a donut chart of Out Of Stock, Low Stock and In Stock with the total product count in the centre and each category's count and percentage beside it; Backorder is shown separately as a highlighted summary below.
+- **Most Urgent Products** lists the top four priority products with their stock status and required/shortage quantity on the right; the View All Products link is in the panel header.
