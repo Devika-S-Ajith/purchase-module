@@ -1293,13 +1293,6 @@ button.s.icon-btn.danger-icon:hover {
   font-size: 12px;
 }
 
-.planner-line-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 5px;
-}
-
 .ctns {
   display: flex;
   flex-direction: column;
@@ -1735,15 +1728,9 @@ button.s.icon-btn.danger-icon:hover {
   overflow: visible;
 }
 .planner-desc-text.is-truncatable { cursor: pointer; }
-.planner-item-id { font-size: 12px; color: #4B5563; }
+.planner-drop-table .planner-po-id { font-size: 12px; color: #4B5563; }
+.planner-drop-table .planner-item-id { font-size: 12px; font-weight: 700; color: #1F2937; }
 .planner-muted-dash { color: #6B7280; }
-.planner-row-warnings {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-  margin-top: 4px;
-}
-
 .planner-actions { gap: 8px; }
 .planner-action-btn {
   display: inline-flex;
@@ -3623,20 +3610,25 @@ main { padding: 10px 24px 24px; gap: 14px; }
   opacity: 0.6;
   pointer-events: none;
 }
-.kp > * { position: relative; z-index: 1; }
+.kp > *:not(.kp-flag) { position: relative; z-index: 1; }
 .kp .sub:first-child, .kp-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .kp b, .kp .kp-value { display: block; font-size: 30px; line-height: 1.1; font-weight: 700; color: var(--ink); margin: 8px 0 6px; font-variant-numeric: tabular-nums; }
 .kp .sub { font-size: 12px; color: var(--muted); }
 .kp.hot { border-color: #F1D2D5; background: #FFF9F9; }
 .kp.warn { border-color: #F5E2A8; background: #FFFCF2; }
 .kp.warn .kp-flag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
   display: inline-flex;
-  align-self: flex-start;
-  font-size: 11px;
-  font-weight: 700;
+  align-items: center;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
   color: #92400E;
   background: var(--warn-bg);
-  padding: 4px 8px;
+  padding: 3px 7px;
   border-radius: 999px;
 }
 .card.kp[data-action].is-selected, .card.kp.selected {
@@ -7119,16 +7111,9 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
   function renderPlannerLine(item) {
     const { line, po, remaining } = item;
-    const carton = line.boxQty > 0 ? line.boxQty : 1;
     const selectedIds = new Set((state.plannerSelectedLineIds || []).map(Number));
     const selected = selectedIds.has(Number(line.id));
     const atRisk = poIsAtRisk(po, getPoSummary(po));
-    const tags = [];
-
-    if (line.cbm <= 0) tags.push(renderTag('bad', 'CBM missing', 'This line cannot be counted in the container fill.'));
-    if (line.boxQty <= 0) tags.push(renderTag('wn', 'Box qty missing', 'Carton snapping falls back to one item.'));
-    if (line.boxQty > 0 && remaining < carton) tags.push(renderTag('wn', 'Final partial carton', 'The remaining balance is smaller than one carton; it can still be planned as a partial quantity.'));
-    if (line.isCheckData) tags.push(renderTag('bad', 'Check data'));
 
     return `
       <div
@@ -7156,7 +7141,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           <div class="planner-line-meta">
             <span><span class="planner-line-label">Remaining:</span> <b>${formatNumber(remaining)} units</b></span>
           </div>
-          ${tags.length ? `<div class="planner-line-tags">${tags.join(' ')}</div>` : ''}
         </div>
       </div>`;
   }
@@ -8230,7 +8214,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     }
 
     return `
-      <table class="planner-allocation-table">
+      <table class="planner-allocation-table planner-drop-table">
         <colgroup>
           <col style="width:16%">
           <col style="width:16%">
@@ -8253,14 +8237,11 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           ${container.assignments.map((assignment, index) => {
             const line = lineById.get(assignment.lineId);
             const po = line && line.poRef;
-            const warnings = [];
-            if (assignment.cbm == null) warnings.push(renderTag('wn', 'CBM Missing', 'This allocation is excluded from the container fill calculation.'));
-            if (!line || line.boxQty <= 0) warnings.push(renderTag('wn', 'Carton Data Missing', 'Carton snapping falls back to one item for this line.'));
             const desc = line ? (line.description || '\u2014') : 'Line Not Available';
             return `
               <tr>
-                <td><b class="mono">${esc(po ? po.po : '\u2014')}</b></td>
-                <td><span class="mono planner-item-id">${esc(line ? line.itemId || '\u2014' : '\u2014')}</span>${warnings.length ? `<div class="planner-row-warnings">${warnings.join(' ')}</div>` : ''}</td>
+                <td><span class="mono planner-po-id">${esc(po ? po.po : '\u2014')}</span></td>
+                <td><b class="mono planner-item-id">${esc(line ? line.itemId || '\u2014' : '\u2014')}</b></td>
                 <td class="planner-desc-cell"><div class="planner-desc-text" data-expandable-desc="1" aria-expanded="false" title="${attr(desc)}">${esc(desc)}</div></td>
                 <td><b>${formatNumber(assignment.units)}</b> units</td>
                 <td class="n">${assignment.cbm == null ? '<span class="planner-muted-dash">\u2014</span>' : esc(formatCbmNumber(assignment.cbm))}</td>
