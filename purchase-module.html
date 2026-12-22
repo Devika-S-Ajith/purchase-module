@@ -2023,6 +2023,34 @@ button.s.icon-btn.danger-icon:hover {
   gap: 14px;
 }
 
+.modal-card.product-modal {
+  width: min(1120px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: hidden;
+  gap: 0;
+  padding: 0;
+}
+.product-modal-head {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+  align-items: flex-start;
+}
+.product-modal-heading { min-width: 0; display: grid; gap: 6px; }
+.product-modal-heading h2 { margin: 0; font-size: 22px; line-height: 1.25; color: var(--ink); }
+.product-modal-body {
+  padding: 16px 20px 20px;
+  overflow: auto;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.product-modal-section { padding: 14px 16px; }
+.product-modal-section .section-head h2 { font-size: 15px; }
+@media (max-width: 700px) {
+  .modal-card.product-modal { width: calc(100vw - 20px); max-height: calc(100vh - 20px); }
+  .product-modal-head, .product-modal-body { padding-left: 14px; padding-right: 14px; }
+}
+
 .coverage-segments {
   display: grid;
   gap: 8px;
@@ -3740,30 +3768,262 @@ a { color: var(--brand); }
 .view-all-link:hover, .link-brand:hover { text-decoration: underline; }
 
 /* Products --------------------------------------------------------------- */
-.attn-counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 10px;
+.products-attention-row {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr 1.2fr;
+  gap: 16px;
+  align-items: stretch;
+  min-width: 0;
 }
 
-.attn-count {
-  display: inline-flex;
+.pa-card {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+.pa-card-head {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--bg);
-  color: var(--text);
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.pa-card-head h2 {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pa-card-head h2::before { flex: 0 0 3px; }
+.pa-link {
+  color: var(--brand);
   font-size: 12px;
   font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pa-link:hover { text-decoration: underline; }
+.pa-link:focus-visible, .pa-row:focus-visible, .pa-urgent-link:focus-visible, .pa-id:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
-.attn-count b { font-size: 13px; font-variant-numeric: tabular-nums; }
-.attn-count .dot { width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
-.attn-count.bad { background: var(--danger-bg); color: #9F1A24; }
-.attn-count.wn { background: var(--warn-bg); color: #92400E; }
-.attn-count.info { background: var(--info-bg); color: #1D4ED8; }
+/* Card 1 - Product Actions */
+.pa-groups { display: grid; gap: 8px; padding: 14px 12px; flex: 1; align-content: start; }
+.pa-group-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 6px 4px 2px;
+}
+.pa-row {
+  width: 100%;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  min-width: 0;
+}
+.pa-groups .pa-row:last-child { border-bottom: 0; }
+.pa-row:hover { background: #FDF2F3; }
+.pa-icon {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--brand-tint);
+  color: var(--brand-dark);
+}
+.pa-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.pa-row-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pa-badge {
+  flex: 0 0 auto;
+  min-width: 26px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.pa-chevron { flex: 0 0 auto; color: var(--muted); display: grid; place-items: center; }
+
+/* Card 2 - Stock Status */
+.pa-stock-body {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 18px;
+  padding: 16px;
+  align-items: start;
+  flex: 1;
+  min-width: 0;
+}
+.pa-donut {
+  width: 200px;
+  height: 200px;
+  display: block;
+  justify-self: center;
+}
+.pa-donut-total { font-size: 28px; font-weight: 700; fill: var(--ink); font-family: inherit; }
+.pa-donut-label { font-size: 10px; font-weight: 600; fill: var(--muted); font-family: inherit; }
+.pa-right { display: grid; gap: 12px; min-width: 0; }
+.pa-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pa-tile {
+  border-radius: 10px;
+  padding: 10px;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.pa-tile.out { background: #FDECEE; color: #9F1A24; }
+.pa-tile.low { background: #FFF4DC; color: #92400E; }
+.pa-tile.back { background: #E8F0FE; color: #1D4ED8; }
+.pa-tile-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pa-tile-top svg { width: 16px; height: 16px; flex: 0 0 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.pa-tile-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pa-tile-num {
+  font-size: 28px;
+  line-height: 1.1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pa-share {
+  justify-self: start;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.75);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pa-subcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pa-subcard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #F8F9FB;
+  min-width: 0;
+}
+.pa-subcard-divider { width: 1px; height: 34px; background: var(--line); }
+.pa-subcard-title { font-size: 12px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pa-subcard-sub { font-size: 11px; color: var(--muted); }
+.pa-mini-stats { display: flex; align-items: center; gap: 10px; }
+.pa-mini-stat { display: grid; gap: 1px; text-align: center; font-size: 10px; color: var(--muted); }
+.pa-mini-stat b { font-size: 13px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pa-dot { display: inline-block; width: 7px; height: 7px; border-radius: 999px; margin-right: 3px; vertical-align: middle; }
+
+/* Card 3 - Most Urgent Products */
+.pa-urgent-list { flex: 1; display: grid; align-content: start; }
+.pa-urgent-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 10px;
+  align-items: center;
+  min-height: 64px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.pa-urgent-main { min-width: 0; display: grid; gap: 3px; }
+.pa-id {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--brand);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.pa-id:hover { text-decoration: underline; }
+.pa-desc {
+  font-size: 12px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pa-urgent-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.pa-urgent-meta .tag { font-size: 10px; padding: 1px 6px; }
+.pa-urgent-qty { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pa-urgent-link { font-size: 11px; font-weight: 600; color: var(--brand); text-decoration: none; text-align: right; white-space: nowrap; }
+.pa-urgent-link:hover { text-decoration: underline; }
+.pa-urgent-footer {
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: flex-end;
+}
+.pa-empty { padding: 24px 16px; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 1199px) and (min-width: 820px) {
+  .products-attention-row { grid-template-columns: 1fr 1.6fr; }
+  .products-attention-row > .pa-card:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 819px) {
+  .products-attention-row { grid-template-columns: 1fr; }
+  .products-attention-row > .pa-card:last-child { grid-column: auto; }
+  .pa-donut { width: 160px; height: 160px; }
+  .pa-stock-body { grid-template-columns: 1fr; justify-items: center; }
+  .pa-right { width: 100%; }
+}
+@media (max-width: 560px) {
+  .pa-tiles { grid-template-columns: 1fr; }
+  .pa-subcards { grid-template-columns: 1fr; }
+  .pa-urgent-row { grid-template-columns: 1fr; }
+  .pa-urgent-link { text-align: left; }
+}
+
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+.link-btn:hover { text-decoration: underline; }
 
 .products-page, .product-detail {
   display: grid;
@@ -6333,42 +6593,179 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
      6. Dashboard
      ========================================================================= */
 
+  function productRecommendedAction(product) {
+    const firstPo = product.purchaseOrders[0];
+    const firstAlloc = product.allocations.find((a) => a.containerId || (a.container && a.container !== 'Not assigned')) || product.allocations[0];
+    const containerRef = firstAlloc ? (firstAlloc.containerId || (firstAlloc.container && firstAlloc.container !== 'Not assigned' ? firstAlloc.container : '')) : '';
+    const containerHref = containerRef ? `#containers/${encodeURIComponent(containerRef)}` : '';
+    if (product.status === 'Out of Stock' && product.openPoQty <= 0) {
+      return { label: 'Review Purchasing Requirement', href: `#products/${encodeURIComponent(product.code)}` };
+    }
+    if (product.status === 'Out of Stock') {
+      return { label: 'Review PO / Vendor', href: firstPo ? `#purchase-orders/${encodeURIComponent(firstPo.po)}` : `#products/${encodeURIComponent(product.code)}` };
+    }
+    if (product.status === 'Backorder') {
+      return { label: 'Check Shipment And ETA', href: containerHref || (firstPo ? `#purchase-orders/${encodeURIComponent(firstPo.po)}` : `#products/${encodeURIComponent(product.code)}`) };
+    }
+    if (containerHref) {
+      return { label: 'Track Shipment', href: containerHref };
+    }
+    return { label: 'Review Replenishment Requirement', href: `#products/${encodeURIComponent(product.code)}` };
+  }
+
+  function attentionIcon(name) {
+    const paths = {
+      out: '<path d="M3 7l9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M9 19v-6h6v6"/><path d="M12 12v3"/>',
+      low: '<path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v5"/><path d="M12 17.5h.01"/>',
+      back: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+      plan: '<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 3h6"/><path d="M8 10h8"/><path d="M8 14h8"/><path d="M8 18h5"/>',
+      po: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h4"/><path d="M9 12h6"/><path d="M9 16h6"/>',
+      chevron: '<path d="m9 6 6 6-6 6"/>',
+    };
+    return `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">${paths[name] || ''}</svg>`;
+  }
+
+  function attentionStatusCounts(items) {
+    return {
+      'Out of Stock': items.filter((product) => product.status === 'Out of Stock').length,
+      'Low Stock': items.filter((product) => product.status === 'Low Stock').length,
+      'Backorder': items.filter((product) => product.status === 'Backorder').length,
+    };
+  }
+
+  function attentionPercents(counts, total) {
+    const shares = ['Out of Stock', 'Low Stock', 'Backorder']
+      .map((key) => (total ? Math.round((counts[key] / total) * 100) : 0));
+    const diff = 100 - shares.reduce((sum, value) => sum + value, 0);
+    if (diff !== 0) {
+      const largest = shares.indexOf(Math.max(...shares));
+      shares[largest] += diff;
+    }
+    return shares;
+  }
+
   function renderProductsAttention() {
-    const counts = productCounts();
     const attention = attentionProducts();
-    const priority = [
-      ...attention.filter((product) => product.status === 'Out of Stock').slice(0, 2),
-      ...attention.filter((product) => product.status === 'Backorder').slice(0, 2),
-      ...attention.filter((product) => product.status === 'Low Stock').slice(0, 1),
+    const counts = attentionStatusCounts(attention);
+    const totalAttention = counts['Out of Stock'] + counts['Low Stock'] + counts['Backorder'];
+    const shares = attentionPercents(counts, totalAttention);
+    const chartItems = [
+      { key: 'Out Of Stock', count: counts['Out of Stock'], color: '#D9343A', tile: 'out', icon: 'out' },
+      { key: 'Low Stock', count: counts['Low Stock'], color: '#E8A317', tile: 'low', icon: 'low' },
+      { key: 'Backorder', count: counts['Backorder'], color: '#3E78D8', tile: 'back', icon: 'back' },
     ];
+    const r = 39;
+    const circumference = 2 * Math.PI * r;
+    const gap = totalAttention > 1 ? 2.4 : 0;
+    let offset = 0;
+    const segments = chartItems.map((item) => {
+      const length = totalAttention ? (item.count / totalAttention) * circumference : 0;
+      const dash = Math.max(0, length - gap);
+      const segment = { ...item, dash: `${dash} ${Math.max(circumference - dash, 0)}`, offset: -offset };
+      offset += length;
+      return segment;
+    });
+
+    const arrivingSoon = attention.filter((product) => product.allocations.some((a) => a.status === 'Arriving Soon'));
+    const notPlanned = attention.filter((product) => product.allocations.some((a) => a.status === 'Not Yet Planned' || a.container === 'Not assigned'));
+    const subcards = [
+      { label: 'Arriving Soon', items: arrivingSoon },
+      { label: 'Not Planned', items: notPlanned },
+    ];
+    const urgent = attention.slice(0, 4);
+
+    const actionRows = [
+      { group: 'Stock', label: 'Out Of Stock', count: counts['Out of Stock'], icon: 'out', action: 'go:products' },
+      { group: 'Stock', label: 'Low Stock', count: counts['Low Stock'], icon: 'low', action: 'go:products' },
+      { group: 'Stock', label: 'Backorder', count: counts['Backorder'], icon: 'back', action: 'go:products' },
+      { group: 'Actions', label: 'Plan Items', icon: 'plan', action: 'containers-plan' },
+      { group: 'Actions', label: 'Review POs', icon: 'po', action: 'open-open-orders' },
+    ];
+    const renderActionRow = (row, index, rows) => `
+      <button type="button" class="pa-row" data-action="${attr(row.action)}" title="${esc(row.label)}">
+        <span class="pa-icon">${attentionIcon(row.icon)}</span>
+        <span class="pa-row-label">${esc(row.label)}</span>
+        ${row.count !== undefined ? `<span class="pa-badge" aria-label="${formatNumber(row.count)} products">${formatNumber(row.count)}</span>` : ''}
+        <span class="pa-chevron">${attentionIcon('chevron')}</span>
+      </button>`;
 
     return `
-      <section class="card top-vendors-card attention-card">
-        <div class="row section-head">
-          <h2>Products Requiring Attention</h2>
-          <a class="view-all-link" href="#products">View All Products</a>
-        </div>
-        <div class="attn-counts">
-          <span class="attn-count bad"><span class="dot" aria-hidden="true"></span>Out of Stock <b>${formatNumber(counts['Out of Stock'])}</b></span>
-          <span class="attn-count wn"><span class="dot" aria-hidden="true"></span>Low Stock <b>${formatNumber(counts['Low Stock'])}</b></span>
-          <span class="attn-count info"><span class="dot" aria-hidden="true"></span>Backorder <b>${formatNumber(counts['Backorder'])}</b></span>
-        </div>
-        <div class="sc">
-          <table class="dashboard-table attention-table">
-            <thead><tr><th>Product</th><th>Stock Status</th><th class="n">Available</th><th class="n">Required</th><th class="n">Shortfall</th><th>Next ETA</th></tr></thead>
-            <tbody>
-              ${priority.length ? priority.map((product) => `
-                <tr class="lk" data-action="open-product:${attr(product.code)}" title="View product details">
-                  <td><b class="mono">${esc(product.code)}</b><span class="sub">${esc(product.name)}</span></td>
-                  <td>${productStatusTag(product.status)}</td>
-                  <td class="n">${formatNumber(product.availableStock)}</td>
-                  <td class="n"><b>${formatNumber(product.requiredQty)}</b></td>
-                  <td class="n">${formatNumber(product.shortfall)}</td>
-                  <td>${product.nextEta ? `<b>${formatDate(product.nextEta)}</b><span class="sub">${esc(relativeEta(product.nextEta))}</span>` : '-'}</td>
-                </tr>`).join('') : '<tr><td colspan="6" class="empty-state">No products require attention.</td></tr>'}
-            </tbody>
-          </table>
-        </div>
+      <section class="products-attention-row" aria-label="Products needing attention">
+        <section class="card pa-card">
+          <div class="pa-card-head"><h2>Product Actions</h2></div>
+          <div class="pa-groups">
+            <div class="pa-group-label">Stock</div>
+            ${actionRows.slice(0, 3).map(renderActionRow).join('')}
+            <div class="pa-group-label">Actions</div>
+            ${actionRows.slice(3).map(renderActionRow).join('')}
+          </div>
+        </section>
+
+        <section class="card pa-card">
+          <div class="pa-card-head">
+            <h2>Stock Status</h2>
+            <a class="pa-link" href="#products">View Products With Issues <span aria-hidden="true">&rarr;</span></a>
+          </div>
+          <div class="pa-stock-body">
+            <svg class="pa-donut" viewBox="0 0 100 100" role="img" aria-label="Stock status breakdown: ${chartItems.map((item) => `${item.key} ${item.count}`).join(', ')}">
+              <circle cx="50" cy="50" r="${r}" fill="none" stroke="#EDF0F4" stroke-width="11"></circle>
+              ${segments.map((seg) => `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${seg.color}" stroke-width="11" stroke-dasharray="${seg.dash}" stroke-dashoffset="${seg.offset}" transform="rotate(-90 50 50)"></circle>`).join('')}
+              <text x="50" y="49" text-anchor="middle" class="pa-donut-total">${formatNumber(totalAttention)}</text>
+              <text x="50" y="61" text-anchor="middle" class="pa-donut-label">Total Products</text>
+            </svg>
+            <div class="pa-right">
+              <div class="pa-tiles">
+                ${chartItems.map((item, index) => `
+                  <div class="pa-tile ${item.tile}">
+                    <div class="pa-tile-top">${attentionIcon(item.icon)}<span class="pa-tile-label">${esc(item.key)}</span></div>
+                    <div class="pa-tile-num">${formatNumber(item.count)}</div>
+                    <span class="pa-share">${shares[index]}%</span>
+                  </div>`).join('')}
+              </div>
+              <div class="pa-subcards">
+                ${subcards.map((subcard) => {
+                  const subCounts = attentionStatusCounts(subcard.items);
+                  return `
+                    <div class="pa-subcard">
+                      <div>
+                        <div class="pa-subcard-title">${esc(subcard.label)}</div>
+                        <div class="pa-subcard-sub">${formatNumber(subcard.items.length)} Products</div>
+                      </div>
+                      <span class="pa-subcard-divider" aria-hidden="true"></span>
+                      <div class="pa-mini-stats">
+                        <span class="pa-mini-stat"><span><i class="pa-dot" style="background:#D9343A"></i>Out</span><b>${formatNumber(subCounts['Out of Stock'])}</b></span>
+                        <span class="pa-mini-stat"><span><i class="pa-dot" style="background:#E8A317"></i>Low</span><b>${formatNumber(subCounts['Low Stock'])}</b></span>
+                        <span class="pa-mini-stat"><span><i class="pa-dot" style="background:#3E78D8"></i>Backorder</span><b>${formatNumber(subCounts['Backorder'])}</b></span>
+                      </div>
+                    </div>`;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card pa-card">
+          <div class="pa-card-head"><h2>Most Urgent Products</h2></div>
+          <div class="pa-urgent-list">
+            ${urgent.length ? urgent.map((product) => {
+              const action = productRecommendedAction(product);
+              const variant = product.status === 'Out of Stock' ? 'bad' : (product.status === 'Backorder' ? 'info' : 'wn');
+              return `
+                <div class="pa-urgent-row">
+                  <div class="pa-urgent-main">
+                    <button type="button" class="pa-id" data-action="open-product:${attr(product.code)}" title="View product details">${esc(product.code)}</button>
+                    <div class="pa-desc" title="${attr(product.name)}">${esc(product.name)}</div>
+                    <div class="pa-urgent-meta">
+                      <span class="tag ${variant}">${esc(product.status === 'Out of Stock' ? 'Out Of Stock' : product.status)}</span>
+                      <span class="pa-urgent-qty">${product.status === 'Out of Stock' ? 'Required' : 'Short'} ${formatNumber(product.status === 'Out of Stock' ? product.requiredQty : product.shortfall)}</span>
+                    </div>
+                  </div>
+                  <a class="pa-urgent-link" href="${attr(action.href)}">${esc(action.label)}</a>
+                </div>`;
+            }).join('') : '<div class="pa-empty">No Products Need Action</div>'}
+          </div>
+          <div class="pa-urgent-footer"><a class="pa-link" href="#products">View All Products <span aria-hidden="true">&rarr;</span></a></div>
+        </section>
       </section>`;
   }
 
@@ -6479,6 +6876,8 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           </button>
         </div>
 
+        ${renderProductsAttention()}
+
         <section class="card vendors-card top-vendors-card">
           <div class="row section-head">
             <h2>Top 10 Vendors</h2>
@@ -6500,8 +6899,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
             </table>
           </div>
         </section>
-
-        ${renderProductsAttention()}
       </div>`;
   }
 
@@ -6743,36 +7140,23 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           <thead>
             <tr>
               <th>Product</th>
-              <th>Description</th>
               <th class="n">Available Stock</th>
               <th class="n">Required Qty</th>
               <th>Stock Status</th>
               <th class="n">Open PO Qty</th>
-              <th>Vendor</th>
-              <th>Container Allocation</th>
-              <th>Expected Arrival</th>
+              <th>Next ETA</th>
             </tr>
           </thead>
           <tbody>
-            ${pageRows.map((product) => {
-              const primaryVendor = product.vendors[0];
-              const containers = product.allocations.filter((a) => a.container !== 'Not assigned');
-              const containerLabel = containers.length
-                ? `${esc(containers[0].container)}${containers.length > 1 ? ` <span class="sub">+${formatNumber(containers.length - 1)} more</span>` : ''}`
-                : '<span class="sub">Not assigned</span>';
-              return `
+            ${pageRows.map((product) => `
                 <tr class="lk" data-action="open-product:${attr(product.code)}" title="View product details">
-                  <td class="prod-info-cell"><span class="prod-code">${esc(product.code)}</span><span class="prod-name">${esc(product.name)}</span><span class="sub">${esc(product.category)}</span></td>
-                  <td class="prod-desc-cell"><span class="prod-desc">${esc(product.description)}</span></td>
+                  <td class="prod-info-cell"><span class="prod-code">${esc(product.code)}</span><span class="prod-name">${esc(product.name)}</span></td>
                   <td class="n"><b>${formatNumber(product.availableStock)}</b></td>
                   <td class="n">${formatNumber(product.requiredQty)}${product.shortfall ? `<span class="sub">Short ${formatNumber(product.shortfall)}</span>` : ''}</td>
                   <td>${productStatusTag(product.status)}</td>
                   <td class="n">${formatNumber(product.openPoQty)}</td>
-                  <td><span class="prod-vendor">${primaryVendor ? `<b>${esc(primaryVendor.id)}</b><span class="sub">${esc(primaryVendor.name)}</span>` : '-'}</span></td>
-                  <td>${containerLabel}</td>
                   <td>${product.nextEta ? `<b>${formatDate(product.nextEta)}</b><span class="sub">${esc(relativeEta(product.nextEta))}</span>` : '-'}</td>
-                </tr>`;
-            }).join('')}
+                </tr>`).join('')}
           </tbody>
         </table>
       </div>
@@ -6812,142 +7196,145 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     const availablePct = product.requiredQty
       ? Math.min(100, (product.availableStock / product.requiredQty) * 100)
       : 100;
+    const totalAllocated = product.allocations.reduce((sum, a) => sum + a.allocatedQty, 0);
 
     return `
-      <div class="product-detail">
-        <div class="card">
-          <div class="product-detail-top">
-            <div class="product-detail-title">
-              <span class="mono">${esc(product.code)}</span>
-              <h2>${esc(product.name)}</h2>
-              ${productStatusTag(product.status)}
-              <span class="tag neutral">${esc(product.category)}</span>
+      <div class="modal-backdrop product-modal-backdrop" data-close-product-detail>
+        <section class="modal-card product-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title" data-modal-card>
+          <div class="modal-head product-modal-head">
+            <div class="product-modal-heading">
+              <div class="product-detail-title">
+                <span class="mono">${esc(product.code)}</span>
+                <span class="tag neutral">${esc(product.category)}</span>
+                ${productStatusTag(product.status)}
+              </div>
+              <h2 id="product-modal-title">${esc(product.name)}</h2>
+              <div class="sub">${esc(product.description)}</div>
             </div>
-            <button class="s" data-action="close-product-detail">&lsaquo; Back to Products</button>
+            <button type="button" class="s modal-close" data-action="close-product-detail" aria-label="Close product details">&times;</button>
           </div>
-          <div class="sub" style="margin-top:8px">${esc(product.description)}</div>
-        </div>
 
-        <div class="card">
-          <div class="row section-head"><h2>Stock Position</h2><span class="sub">As of ${formatDate(AS_OF)}</span></div>
-          <div class="product-detail-grid">
-            <div class="product-metric${product.availableStock === 0 ? ' hot' : ''}">
-              <span class="sub">Available Stock</span>
-              <b>${formatNumber(product.availableStock)}</b>
+          <div class="product-modal-body">
+            <div class="card product-modal-section">
+              <div class="row section-head"><h2>Stock Position</h2><span class="sub">As of ${formatDate(AS_OF)}</span></div>
+              <div class="product-detail-grid">
+                <div class="product-metric${product.availableStock === 0 ? ' hot' : ''}">
+                  <span class="sub">Available Stock</span>
+                  <b>${formatNumber(product.availableStock)}</b>
+                </div>
+                <div class="product-metric">
+                  <span class="sub">Required Quantity</span>
+                  <b>${formatNumber(product.requiredQty)}</b>
+                </div>
+                <div class="product-metric${product.shortfall ? ' hot' : ''}">
+                  <span class="sub">Shortfall</span>
+                  <b>${formatNumber(product.shortfall)}</b>
+                  <span class="sub">${product.uncovered ? `${formatNumber(product.uncovered)} not covered by open POs` : (product.shortfall ? 'Covered by open POs' : 'Requirement met')}</span>
+                </div>
+                <div class="product-metric">
+                  <span class="sub">Open PO Quantity</span>
+                  <b>${formatNumber(product.openPoQty)}</b>
+                  <span class="sub">Across ${formatNumber(product.purchaseOrders.length)} PO${product.purchaseOrders.length === 1 ? '' : 's'}</span>
+                </div>
+                <div class="product-metric">
+                  <span class="sub">Next Expected Arrival</span>
+                  <b style="font-size:17px">${product.nextEta ? formatDate(product.nextEta) : '-'}</b>
+                  <span class="sub">${product.nextEta ? esc(relativeEta(product.nextEta)) : 'No future ETA'}</span>
+                </div>
+              </div>
+              <div style="margin-top:12px">
+                <div class="row" style="margin-bottom:6px"><span class="sub">On-hand coverage of requirement</span><b>${coveragePct}%</b></div>
+                <div class="pipe" aria-hidden="true"><span style="width:${availablePct}%;background:var(--chart-received)"></span><span style="width:${100 - availablePct}%;background:var(--chart-risk)"></span></div>
+                <div class="coverage-legend"><span><i style="background:var(--chart-received)"></i>Available stock</span><span><i style="background:var(--chart-risk)"></i>Shortfall to cover</span></div>
+              </div>
             </div>
-            <div class="product-metric">
-              <span class="sub">Required Quantity</span>
-              <b>${formatNumber(product.requiredQty)}</b>
-            </div>
-            <div class="product-metric${product.shortfall ? ' hot' : ''}">
-              <span class="sub">Shortfall</span>
-              <b>${formatNumber(product.shortfall)}</b>
-              <span class="sub">${product.uncovered ? `${formatNumber(product.uncovered)} not covered by open POs` : (product.shortfall ? 'Covered by open POs' : 'Requirement met')}</span>
-            </div>
-            <div class="product-metric">
-              <span class="sub">Open PO Quantity</span>
-              <b>${formatNumber(product.openPoQty)}</b>
-              <span class="sub">Across ${formatNumber(product.purchaseOrders.length)} PO${product.purchaseOrders.length === 1 ? '' : 's'}</span>
-            </div>
-            <div class="product-metric">
-              <span class="sub">Next Expected Arrival</span>
-              <b style="font-size:17px">${product.nextEta ? formatDate(product.nextEta) : '-'}</b>
-              <span class="sub">${product.nextEta ? esc(relativeEta(product.nextEta)) : 'No future ETA'}</span>
-            </div>
-          </div>
-          <div style="margin-top:12px">
-            <div class="row" style="margin-bottom:6px"><span class="sub">On-hand coverage of requirement</span><b>${coveragePct}%</b></div>
-            <div class="pipe" aria-hidden="true"><span style="width:${availablePct}%;background:var(--chart-received)"></span><span style="width:${100 - availablePct}%;background:var(--chart-risk)"></span></div>
-            <div class="coverage-legend"><span><i style="background:var(--chart-received)"></i>Available stock</span><span><i style="background:var(--chart-risk)"></i>Shortfall to cover</span></div>
-          </div>
-        </div>
 
-        <section class="card product-section">
-          <div class="row section-head"><h2>Related Purchase Orders</h2><span class="sub">Open balances for ${esc(product.code)}</span></div>
-          <div class="sc">
-            <table class="dashboard-table">
-              <thead><tr><th>PO</th><th>Vendor</th><th class="n">Ordered</th><th class="n">Open Balance</th><th>PO Date</th><th>Container</th><th>ETA</th><th>Shipment Status</th></tr></thead>
-              <tbody>
-                ${product.purchaseOrders.length ? product.purchaseOrders.map((order) => `
-                  <tr>
-                    <td><a class="mono" href="#purchase-orders/${attr(order.po)}">${esc(order.po)}</a></td>
-                    <td><b>${esc(order.vendorId)}</b>${vendorName(order.vendorId) ? `<span class="sub">${esc(vendorName(order.vendorId))}</span>` : ''}</td>
-                    <td class="n">${formatNumber(order.ordered)}</td>
-                    <td class="n"><b>${formatNumber(order.balance)}</b></td>
-                    <td>${formatDate(order.poDate)}</td>
-                    <td class="mono">${order.container ? esc(order.container) : '-'}</td>
-                    <td>${order.eta ? `<b>${formatDate(order.eta)}</b><span class="sub">${esc(relativeEta(order.eta))}</span>` : '-'}</td>
-                    <td>${shipmentStatusTag(order.shipmentStatus)}</td>
-                  </tr>`).join('') : '<tr><td colspan="8" class="empty-state">No open purchase order lines for this product.</td></tr>'}
-              </tbody>
-            </table>
-          </div>
-        </section>
+            <section class="card product-modal-section">
+              <div class="row section-head"><h2>Related Purchase Orders</h2><span class="sub">Open balances for ${esc(product.code)}</span></div>
+              <div class="sc">
+                <table class="dashboard-table">
+                  <thead><tr><th>PO</th><th>Vendor</th><th class="n">Ordered</th><th class="n">Open Balance</th><th>PO Date</th><th>Container</th><th>ETA</th><th>Shipment Status</th></tr></thead>
+                  <tbody>
+                    ${product.purchaseOrders.length ? product.purchaseOrders.map((order) => {
+                      const containerRef = order.container && order.container !== 'Not assigned' ? order.container : '';
+                      const containerHref = containerRef ? `#containers/${encodeURIComponent(containerRef)}` : '';
+                      return `
+                      <tr>
+                        <td><a class="mono" href="#purchase-orders/${attr(order.po)}">${esc(order.po)}</a></td>
+                        <td><b>${esc(order.vendorId)}</b>${vendorName(order.vendorId) ? `<span class="sub">${esc(vendorName(order.vendorId))}</span>` : ''}</td>
+                        <td class="n">${formatNumber(order.ordered)}</td>
+                        <td class="n"><b>${formatNumber(order.balance)}</b></td>
+                        <td>${formatDate(order.poDate)}</td>
+                        <td class="mono">${containerHref ? `<a href="${attr(containerHref)}">${esc(order.container)}</a>` : (order.container ? esc(order.container) : '-')}</td>
+                        <td>${order.eta ? `<b>${formatDate(order.eta)}</b><span class="sub">${esc(relativeEta(order.eta))}</span>` : '-'}</td>
+                        <td>${shipmentStatusTag(order.shipmentStatus)}</td>
+                      </tr>`;
+                    }).join('') : '<tr><td colspan="8" class="empty-state">No open purchase order lines for this product.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </section>
 
-        <section class="card product-section">
-          <div class="row section-head"><h2>Vendors</h2><span class="sub">${formatNumber(product.vendors.length)} vendor${product.vendors.length === 1 ? '' : 's'}</span></div>
-          <div class="sc">
-            <table class="dashboard-table">
-              <thead><tr><th>Vendor</th><th>Code</th><th>Contact</th><th>Phone / Email</th><th class="n">Open PO Qty</th><th>POs</th></tr></thead>
-              <tbody>
-                ${product.vendors.length ? product.vendors.map((vendor) => `
-                  <tr>
-                    <td><b>${esc(vendor.id)}</b><span class="sub">${esc(vendor.name)}</span></td>
-                    <td class="mono">${esc(vendor.code)}</td>
-                    <td>${esc(vendor.contact.name || '-')}</td>
-                    <td>${vendor.contact.phone ? contactPhoneLink(vendor.contact.phone) : '-'}${vendor.contact.emails.length ? `<span class="sub">${vendor.contact.emails.slice(0, 2).map(contactEmailLink).join(', ')}</span>` : ''}</td>
-                    <td class="n"><b>${formatNumber(vendor.openQty)}</b></td>
-                    <td class="mono">${vendor.pos.map((po) => `<a href="#purchase-orders/${attr(po)}">${esc(po)}</a>`).join(', ') || '-'}</td>
-                  </tr>`).join('') : '<tr><td colspan="6" class="empty-state">No vendor information available.</td></tr>'}
-              </tbody>
-            </table>
-          </div>
-        </section>
+            <section class="card product-modal-section">
+              <div class="row section-head"><h2>Vendors</h2><span class="sub">${formatNumber(product.vendors.length)} vendor${product.vendors.length === 1 ? '' : 's'}</span></div>
+              <div class="sc">
+                <table class="dashboard-table">
+                  <thead><tr><th>Vendor</th><th>Code</th><th>Contact</th><th>Phone / Email</th><th class="n">Open PO Qty</th><th>POs</th></tr></thead>
+                  <tbody>
+                    ${product.vendors.length ? product.vendors.map((vendor) => `
+                      <tr>
+                        <td><b>${esc(vendor.id)}</b><span class="sub">${esc(vendor.name)}</span></td>
+                        <td class="mono">${esc(vendor.code)}</td>
+                        <td>${esc(vendor.contact.name || '-')}</td>
+                        <td>${vendor.contact.phone ? contactPhoneLink(vendor.contact.phone) : '-'}${vendor.contact.emails.length ? `<span class="sub">${vendor.contact.emails.slice(0, 2).map(contactEmailLink).join(', ')}</span>` : ''}</td>
+                        <td class="n"><b>${formatNumber(vendor.openQty)}</b></td>
+                        <td class="mono">${vendor.pos.map((po) => `<a href="#purchase-orders/${attr(po)}">${esc(po)}</a>`).join(', ') || '-'}<span class="sub"><button class="link-btn" data-action="vendor-orders:${attr(vendor.id)}">View vendor orders</button></span></td>
+                      </tr>`).join('') : '<tr><td colspan="6" class="empty-state">No vendor information available.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </section>
 
-        <section class="card product-section">
-          <div class="row section-head"><h2>Container Allocations &amp; Shipment Status</h2><span class="sub">Total allocated: ${formatNumber(product.allocations.reduce((sum, a) => sum + a.allocatedQty, 0))}</span></div>
-          <div class="sc">
-            <table class="dashboard-table">
-              <thead><tr><th>Container / Tracking</th><th>Linked POs</th><th class="n">Allocated Qty</th><th>Expected Arrival</th><th>Shipment Status</th></tr></thead>
-              <tbody>
-                ${product.allocations.length ? product.allocations.map((allocation) => `
-                  <tr>
-                    <td><b class="mono">${esc(allocation.container)}</b>${allocation.tracking && allocation.tracking !== allocation.container ? `<span class="sub">${esc(allocation.tracking)}</span>` : ''}</td>
-                    <td class="mono">${allocation.pos.map((po) => `<a href="#purchase-orders/${attr(po)}">${esc(po)}</a>`).join(', ') || '-'}</td>
-                    <td class="n"><b>${formatNumber(allocation.allocatedQty)}</b></td>
-                    <td>${allocation.eta ? `<b>${formatDate(allocation.eta)}</b><span class="sub">${esc(relativeEta(allocation.eta))}</span>` : '-'}</td>
-                    <td>${shipmentStatusTag(allocation.status)}</td>
-                  </tr>`).join('') : '<tr><td colspan="5" class="empty-state">No container allocations yet.</td></tr>'}
-              </tbody>
-            </table>
+            <section class="card product-modal-section">
+              <div class="row section-head"><h2>Container Allocations &amp; Shipment Status</h2><span class="sub">Total allocated: ${formatNumber(totalAllocated)}</span></div>
+              <div class="sc">
+                <table class="dashboard-table">
+                  <thead><tr><th>Container / Tracking</th><th>Linked POs</th><th class="n">Allocated Qty</th><th>Expected Arrival</th><th>Shipment Status</th></tr></thead>
+                  <tbody>
+                    ${product.allocations.length ? product.allocations.map((allocation) => {
+                      const containerHref = allocation.containerId ? `#containers/${encodeURIComponent(allocation.containerId)}` : (allocation.container && allocation.container !== 'Not assigned' ? `#containers/${encodeURIComponent(allocation.container)}` : '');
+                      return `
+                      <tr>
+                        <td>${containerHref ? `<a class="mono" href="${attr(containerHref)}"><b>${esc(allocation.container)}</b></a>` : `<b class="mono">${esc(allocation.container)}</b>`}${allocation.tracking && allocation.tracking !== allocation.container ? `<span class="sub">Tracking: ${esc(allocation.tracking)}</span>` : ''}</td>
+                        <td class="mono">${allocation.pos.map((po) => `<a href="#purchase-orders/${attr(po)}">${esc(po)}</a>`).join(', ') || '-'}</td>
+                        <td class="n"><b>${formatNumber(allocation.allocatedQty)}</b></td>
+                        <td>${allocation.eta ? `<b>${formatDate(allocation.eta)}</b><span class="sub">${esc(relativeEta(allocation.eta))}</span>` : '-'}</td>
+                        <td>${shipmentStatusTag(allocation.status)}</td>
+                      </tr>`;
+                    }).join('') : '<tr><td colspan="5" class="empty-state">No container allocations yet.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+              <div class="sub" style="margin-top:8px">Allocated quantities distribute this product's open PO balances across the containers linked to those POs (as of ${formatDate(AS_OF)}).</div>
+            </section>
           </div>
-          <div class="sub" style="margin-top:8px">Allocated quantities distribute this product's open PO balances across the containers linked to those POs (as of ${formatDate(AS_OF)}).</div>
         </section>
       </div>`;
   }
 
   function renderProductsView() {
     const detailId = parseRoute().detailId;
-    if (detailId) {
-      const product = PRODUCT_BY_CODE.get(detailId);
-      if (!product) {
-        return `
-          ${renderHeader('Products')}
-          <div class="product-detail">
-            <section class="card">Product "${esc(detailId)}" was not found. <button class="s" data-action="close-product-detail">Back to Products</button></section>
-          </div>`;
-      }
-      return `
-        ${renderHeader(product.name, `Product ${product.code}`)}
-        ${renderProductDetail(product)}`;
-    }
-
-    return renderProducts();
+    const product = detailId ? PRODUCT_BY_CODE.get(detailId) : null;
+    return `
+      ${renderProducts()}
+      ${product ? renderProductDetail(product) : (detailId ? `
+        <div class="modal-backdrop product-modal-backdrop" data-close-product-detail>
+          <section class="modal-card product-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title" data-modal-card>
+            <div class="modal-head"><div><h2 id="product-modal-title">Product not found</h2><div class="sub">Product "${esc(detailId)}" was not found.</div></div><button type="button" class="s modal-close" data-action="close-product-detail" aria-label="Close">&times;</button></div>
+          </section>
+        </div>` : '')}
+    `;
   }
-
-  /* =========================================================================
-     7. Purchase orders
-     ========================================================================= */
 
   function orderStatusLabel(status) {
     const map = {
@@ -11670,6 +12057,12 @@ function renderContainersList(view) {
     if (coverageBackdrop && event.target === coverageBackdrop) {
       state.coverageModalOpen = false;
       render();
+      return;
+    }
+
+    const productBackdrop = event.target.closest?.('[data-close-product-detail]');
+    if (productBackdrop && event.target === productBackdrop) {
+      closeProductDetail();
       return;
     }
 
