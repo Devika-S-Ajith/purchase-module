@@ -4022,6 +4022,7 @@ a { color: var(--brand); }
   flex: 1 1 260px;
   max-width: 380px;
 }
+.products-toolbar #product-status { margin-left: auto; }
 
 .products-table th, .products-table td { white-space: nowrap; }
 .products-table td.prod-info-cell, .products-table td.prod-desc-cell { white-space: normal; min-width: 210px; }
@@ -7052,10 +7053,10 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                 <tr class="lk" data-action="open-product:${attr(product.code)}" title="View product details">
                   <td class="prod-info-cell"><span class="prod-code">${esc(product.code)}</span><span class="prod-name">${esc(product.name)}</span></td>
                   <td class="n"><b>${formatNumber(product.availableStock)}</b></td>
-                  <td class="n">${formatNumber(product.requiredQty)}${product.shortfall ? `<span class="sub">Short ${formatNumber(product.shortfall)}</span>` : ''}</td>
+                  <td class="n">${formatNumber(product.requiredQty)}</td>
                   <td>${productStatusTag(product.status)}</td>
                   <td class="n">${formatNumber(product.openPoQty)}</td>
-                  <td>${product.nextEta ? `<b>${formatDate(product.nextEta)}</b><span class="sub">${esc(relativeEta(product.nextEta))}</span>` : '-'}</td>
+                  <td>${product.nextEta ? formatDate(product.nextEta) : '-'}</td>
                 </tr>`).join('')}
           </tbody>
         </table>
