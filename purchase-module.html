@@ -3851,32 +3851,24 @@ a { color: var(--brand); }
 .pa-donut-total { font-size: 26px; font-weight: 700; fill: var(--ink); font-family: inherit; }
 .pa-donut-label { font-size: 8px; font-weight: 600; fill: var(--muted); font-family: inherit; }
 .pa-right { display: grid; gap: 10px; min-width: 0; }
-.pa-tiles { display: grid; gap: 6px; }
-.pa-tile {
-  display: grid;
-  grid-template-columns: 10px minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
-  border-radius: 8px;
-  min-width: 0;
-}
-.pa-tile.out { background: #FDECEE; color: #9F1A24; }
-.pa-tile.low { background: #FFF4DC; color: #92400E; }
-.pa-tile.stock { background: #EAF6EE; color: #166534; }
-.pa-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+.pa-tiles { display: grid; gap: 8px; }
+.pa-tile { display: grid; gap: 5px; min-width: 0; }
+.pa-tile-top, .pa-backorder-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pa-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; flex: 0 0 8px; }
 .pa-tile.out .pa-dot { background: #D9343A; }
 .pa-tile.low .pa-dot { background: #E8A317; }
 .pa-tile.stock .pa-dot { background: #239B56; }
 .pa-tile-label {
+  flex: 1 1 auto;
   font-size: 12px;
   font-weight: 700;
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .pa-tile-num {
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.1;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -3887,36 +3879,54 @@ a { color: var(--brand); }
   text-align: center;
   padding: 2px 6px;
   border-radius: 999px;
-  background: rgba(255,255,255,0.8);
+  background: var(--bg);
   color: var(--muted);
   font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.pa-backorder {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid #CFE0FB;
-  border-radius: 8px;
-  background: #E8F0FE;
-  color: #1D4ED8;
+.pa-progress {
+  height: 7px;
+  border-radius: 999px;
+  background: #EDF0F4;
+  overflow: hidden;
+}
+.pa-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 350ms ease;
+}
+.pa-tile.out .pa-progress-fill { background: #D9343A; }
+.pa-tile.low .pa-progress-fill { background: #E8A317; }
+.pa-tile.stock .pa-progress-fill { background: #239B56; }
+.pa-backorder { display: grid; gap: 5px; min-width: 0; }
+.pa-backorder-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pa-backorder .pa-dot { background: #3E78D8; }
+.pa-backorder-label {
+  flex: 1 1 auto;
   font-size: 12px;
   font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.pa-backorder .pa-dot { background: #3E78D8; flex: 0 0 8px; }
-.pa-backorder-label { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pa-backorder-count { color: #1D4ED8; font-variant-numeric: tabular-nums; }
-.pa-backorder-share {
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: rgba(255,255,255,0.8);
-  color: #1D4ED8;
-  font-size: 11px;
-  font-weight: 600;
+.pa-backorder-count, .pa-backorder-share {
   font-variant-numeric: tabular-nums;
 }
+.pa-backorder-count { font-size: 14px; font-weight: 700; color: var(--ink); }
+.pa-backorder-share {
+  min-width: 38px;
+  text-align: center;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.pa-backorder .pa-progress-fill { background: #3E78D8; }
 
 /* Card 2 - Most Urgent Products */
 .pa-urgent-list { flex: 1; display: grid; align-content: start; }
@@ -6624,17 +6634,23 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
               <div class="pa-tiles">
                 ${chartItems.map((item) => `
                   <div class="pa-tile ${item.tile}">
-                    <span class="pa-dot" aria-hidden="true"></span>
-                    <span class="pa-tile-label">${esc(item.key)}</span>
-                    <span class="pa-tile-num">${formatNumber(item.count)}</span>
-                    <span class="pa-share">${shares[item.status]}%</span>
+                    <div class="pa-tile-top">
+                      <span class="pa-dot" aria-hidden="true"></span>
+                      <span class="pa-tile-label">${esc(item.key)}</span>
+                      <span class="pa-tile-num">${formatNumber(item.count)}</span>
+                      <span class="pa-share">${shares[item.status]}%</span>
+                    </div>
+                    <div class="pa-progress" role="img" aria-label="${esc(item.key)}: ${shares[item.status]}% of total products"><span class="pa-progress-fill" style="width:${shares[item.status]}%"></span></div>
                   </div>`).join('')}
               </div>
               <div class="pa-backorder">
-                <span class="pa-dot" aria-hidden="true"></span>
-                <span class="pa-backorder-label">Backorder</span>
-                <span class="pa-backorder-count">${formatNumber(counts.Backorder)} Products</span>
-                <span class="pa-backorder-share">${shares.Backorder}%</span>
+                <div class="pa-backorder-top">
+                  <span class="pa-dot" aria-hidden="true"></span>
+                  <span class="pa-backorder-label">Backorder</span>
+                  <span class="pa-backorder-count">${formatNumber(counts.Backorder)}</span>
+                  <span class="pa-backorder-share">${shares.Backorder}%</span>
+                </div>
+                <div class="pa-progress" role="img" aria-label="Backorder: ${shares.Backorder}% of total products"><span class="pa-progress-fill" style="width:${shares.Backorder}%"></span></div>
               </div>
             </div>
           </div>
