@@ -2862,7 +2862,8 @@ button:disabled {
 
 .containers-toolbar,
 .orders-toolbar,
-.vendors-toolbar {
+.vendors-toolbar,
+.products-category-toolbar {
   justify-content: flex-start;
   padding: 12px 16px;
   border-bottom: 1px solid var(--line);
@@ -4000,39 +4001,18 @@ a { color: var(--brand); }
   min-width: 0;
 }
 
-.products-summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
-}
-
-.products-summary .card { padding: 12px 14px; }
-.products-summary b {
-  display: block;
-  font-size: 24px;
-  line-height: 1.15;
-  font-weight: 700;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.products-summary .sub { display: block; font-size: 12px; }
-.products-summary .card.hot b { color: var(--badfg); }
-.products-summary .card.warn b { color: #92400E; }
-
-.products-toolbar {
+.products-category-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 12px;
 }
 
-.products-toolbar input[type="search"] {
+.products-category-toolbar input[type="search"] {
   min-width: 240px;
   flex: 1 1 260px;
   max-width: 380px;
 }
-.products-toolbar #product-status { margin-left: auto; }
 
 .products-table th, .products-table td { white-space: nowrap; }
 .products-table td.prod-info-cell, .products-table td.prod-desc-cell { white-space: normal; min-width: 210px; }
@@ -5107,7 +5087,8 @@ img, video, canvas { max-width: 100%; height: auto; }
 /* Make inline-styled search inputs safe on narrow screens */
 .orders-toolbar input[type="search"],
 .containers-toolbar input[type="search"],
-.vendors-toolbar input[type="search"] {
+.vendors-toolbar input[type="search"],
+.products-category-toolbar input[type="search"] {
   max-width: 100%;
 }
 </style>
@@ -5636,7 +5617,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     vendorPageSize: 25,
 
     productQuery: '',
-    productStatus: '',
+    productCategory: 'all',
     productPage: 1,
     productPageSize: 25,
     productReturnScroll: null,
@@ -6379,7 +6360,17 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
   };
 
   const PRODUCT_STATUS_ORDER = { 'Out of Stock': 0, 'Backorder': 1, 'Low Stock': 2, 'In Stock': 3 };
-  const PRODUCT_STATUSES = ['Out of Stock', 'Low Stock', 'Backorder', 'In Stock'];
+  const PRODUCT_STOCK_CATEGORIES = [
+    { key: 'all', shortTitle: 'All Products', title: 'All Products', status: '', tone: 'neutral' },
+    { key: 'outOfStock', shortTitle: 'Out of Stock', title: 'Out of Stock', status: 'Out of Stock', tone: 'bad' },
+    { key: 'backorder', shortTitle: 'Backorder', title: 'Backorder', status: 'Backorder', tone: 'bad' },
+    { key: 'lowStock', shortTitle: 'Low Stock', title: 'Low Stock', status: 'Low Stock', tone: 'wn' },
+    { key: 'inStock', shortTitle: 'In Stock', title: 'In Stock', status: 'In Stock', tone: 'info' },
+  ];
+
+  function productStockCategory(key) {
+    return PRODUCT_STOCK_CATEGORIES.find((category) => category.key === key) || PRODUCT_STOCK_CATEGORIES[0];
+  }
 
   function productStatusTag(status) {
     const variant = status === 'Out of Stock' || status === 'Backorder' ? 'bad'
@@ -6539,10 +6530,12 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     return counts;
   }
 
-  function filteredProducts() {
-    const query = String(state.productQuery || '').trim().toLowerCase();
+  function filteredProducts(options = {}) {
+    const categoryKey = options.ignoreCategory ? '' : (options.category ?? state.productCategory);
+    const category = categoryKey ? productStockCategory(categoryKey) : null;
+    const query = String(options.query ?? state.productQuery ?? '').trim().toLowerCase();
     return PRODUCTS.filter((product) => {
-      if (state.productStatus && product.status !== state.productStatus) return false;
+      if (category && category.status && product.status !== category.status) return false;
       if (state.vendorFilter && !product.vendors.some((v) => v.id === state.vendorFilter)) return false;
       if (state.buyerFilter && !product.purchaseOrders.some((o) => {
         const po = poById.get(o.po);
@@ -6985,14 +6978,48 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
      6b. Products page
      ========================================================================= */
 
-  function productStatusOptionsMarkup() {
-    return `<option value="">All Statuses</option>${PRODUCT_STATUSES
-      .map((status) => `<option value="${attr(status)}"${state.productStatus === status ? ' selected' : ''}>${esc(status)}</option>`)
-      .join('')}`;
+  function productCategoryCounts(rows) {
+    const counts = { total: rows.length, 'Out of Stock': 0, 'Backorder': 0, 'Low Stock': 0, 'In Stock': 0 };
+    rows.forEach((product) => { counts[product.status] += 1; });
+    return counts;
+  }
+
+  function renderProductTabs(counts) {
+    return `
+      <div class="followup-tabs" role="tablist" aria-label="Product stock status">
+        ${PRODUCT_STOCK_CATEGORIES.map((category) => {
+          const count = category.key === 'all' ? counts.total : (counts[category.status] || 0);
+          const active = category.key === state.productCategory;
+          return `
+            <button
+              type="button"
+              role="tab"
+              aria-selected="${active}"
+              class="followup-tab tone-${category.tone}${active ? ' on' : ''}"
+              data-action="product-category:${attr(category.key)}">
+              <span class="followup-tab-label">${esc(category.shortTitle)}</span>
+              <span class="followup-tab-count">${formatNumber(count)}</span>
+            </button>`;
+        }).join('')}
+      </div>`;
+  }
+
+  function renderProductCategoryHead(rows, category) {
+    const vendorIds = new Set();
+    rows.forEach((product) => product.vendors.forEach((vendor) => vendorIds.add(vendor.id)));
+    return `
+      <div class="followup-category-title">
+        <h2>${esc(category.title)}</h2>
+        <span class="tag${category.tone === 'neutral' ? '' : ' ' + category.tone}">${formatNumber(rows.length)} product${rows.length === 1 ? '' : 's'}</span>
+        <span class="followup-category-meta">${formatNumber(vendorIds.size)} vendor${vendorIds.size === 1 ? '' : 's'}</span>
+      </div>`;
   }
 
   function renderProducts() {
     const counts = productCounts();
+    const active = productStockCategory(state.productCategory);
+    const rows = filteredProducts();
+    const tabCounts = productCategoryCounts(filteredProducts({ ignoreCategory: true }));
 
     return `
       ${renderHeader(
@@ -7002,15 +7029,21 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
       )}
 
       <div class="products-page">
-        <div class="products-summary">
-          <div class="card"><span class="sub">Total Products</span><b>${formatNumber(PRODUCTS.length)}</b><span class="sub">Tracked in catalog</span></div>
-          <div class="card hot"><span class="sub">Out of Stock</span><b>${formatNumber(counts['Out of Stock'])}</b><span class="sub">Zero available stock</span></div>
-          <div class="card warn"><span class="sub">Low Stock</span><b>${formatNumber(counts['Low Stock'])}</b><span class="sub">Below required quantity</span></div>
-          <div class="card"><span class="sub">Backorder</span><b>${formatNumber(counts['Backorder'])}</b><span class="sub">Open POs cannot cover gap</span></div>
+        <div class="card followup-tabs-card">
+          <div class="row" style="margin-bottom:12px;">
+            <div>
+              <h2>Product Categories</h2>
+              <div class="sub">Select a stock status. All products are shown by default.</div>
+            </div>
+          </div>
+          <div id="product-tabs">${renderProductTabs(tabCounts)}</div>
         </div>
 
-        <section class="card products-card">
-          <div class="row products-toolbar">
+        <section class="card followup-category tone-${active.tone}" id="product-${attr(active.key)}" data-product-category="${attr(active.key)}">
+          <div class="followup-category-head" id="product-category-head">
+            ${renderProductCategoryHead(rows, active)}
+          </div>
+          <div class="row products-category-toolbar">
             <input
               type="search"
               id="product-search"
@@ -7018,14 +7051,15 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
               value="${attr(state.productQuery)}"
               autocomplete="off"
             >
-            <select id="product-status" aria-label="Filter by stock status">${productStatusOptionsMarkup()}</select>
             <select id="product-page-size" aria-label="Products per page">
               <option value="25"${state.productPageSize === 25 ? ' selected' : ''}>25 / page</option>
               <option value="50"${state.productPageSize === 50 ? ' selected' : ''}>50 / page</option>
             </select>
-            <button class="s" data-action="clear-product-filters"${state.productQuery || state.productStatus ? '' : ' disabled'}>Clear filters</button>
+            <button class="s" data-action="clear-product-filters"${state.productQuery ? '' : ' disabled'}>Clear search</button>
           </div>
-          <div id="product-table"></div>
+          <div class="followup-category-body">
+            <div id="product-table"></div>
+          </div>
         </section>
       </div>`;
   }
@@ -7034,13 +7068,13 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     const host = document.getElementById('product-table');
     if (!host) return;
 
-    const statusSelect = document.getElementById('product-status');
-    if (statusSelect) {
-      statusSelect.innerHTML = productStatusOptionsMarkup();
-      statusSelect.value = state.productStatus;
-    }
+    const active = productStockCategory(state.productCategory);
+    const tabsHost = document.getElementById('product-tabs');
+    if (tabsHost) tabsHost.innerHTML = renderProductTabs(productCategoryCounts(filteredProducts({ ignoreCategory: true })));
+    const headHost = document.getElementById('product-category-head');
+    if (headHost) headHost.innerHTML = renderProductCategoryHead(filteredProducts(), active);
     const clearBtn = document.querySelector('[data-action="clear-product-filters"]');
-    if (clearBtn) clearBtn.disabled = !(state.productQuery || state.productStatus);
+    if (clearBtn) clearBtn.disabled = !state.productQuery;
 
     const rows = filteredProducts();
     const pageSize = state.productPageSize;
@@ -7077,7 +7111,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           </tbody>
         </table>
       </div>
-      <div class="row products-pager">
+      <div class="row containers-pager">
         <span class="sub">Showing ${formatNumber(first)}-${formatNumber(last)} of ${formatNumber(rows.length)} products - Page ${state.productPage} of ${pages}</span>
         <span class="row pager-buttons">
           <button class="s" data-action="products-page:1"${state.productPage <= 1 ? ' disabled' : ''}>&laquo; First</button>
@@ -7086,7 +7120,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           <button class="s" data-action="products-page:${state.productPage + 1}"${state.productPage >= pages ? ' disabled' : ''}>Next &rsaquo;</button>
           <button class="s" data-action="products-page:${pages}"${state.productPage >= pages ? ' disabled' : ''}>Last &raquo;</button>
         </span>
-      </div>` : '<div class="empty-state">No products match the current search or status filter.</div>';
+      </div>` : '<div class="sub" style="padding:16px;">No products match the current filters.</div>';
   }
 
   function openProductDetail(code) {
@@ -11647,7 +11681,7 @@ function renderContainersList(view) {
 
       case 'view-all-products':
         state.productQuery = '';
-        state.productStatus = '';
+        state.productCategory = 'all';
         state.productPage = 1;
         setView('products');
         break;
@@ -11662,11 +11696,19 @@ function renderContainersList(view) {
 
       case 'clear-product-filters': {
         state.productQuery = '';
-        state.productStatus = '';
         state.productPage = 1;
         const productSearch = document.getElementById('product-search');
         if (productSearch) productSearch.value = '';
         updateProductTable();
+        break;
+      }
+
+      case 'product-category': {
+        state.productCategory = productStockCategory(args[0] || 'all').key;
+        state.productPage = 1;
+        const scrollY = window.scrollY;
+        render();
+        window.scrollTo({ top: scrollY });
         break;
       }
 
@@ -12300,12 +12342,6 @@ function renderContainersList(view) {
         state.containersType = event.target.value;
         state.containersPage = 1;
         updateContainersList();
-        break;
-
-      case 'product-status':
-        state.productStatus = event.target.value;
-        state.productPage = 1;
-        updateProductTable();
         break;
 
       case 'product-page-size':
