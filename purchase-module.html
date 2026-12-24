@@ -3785,132 +3785,151 @@ a { color: var(--brand); }
 .view-all-link:hover, .link-brand:hover { text-decoration: underline; }
 
 /* Products --------------------------------------------------------------- */
-.pa-board { padding: 0; overflow: hidden; }
-.pa-board-head {
-  padding: 16px 18px 14px;
-  border-bottom: 1px solid var(--line);
-  background: var(--card);
-}
-.pa-board-title-row {
+/* Dashboard Products Section ---------------------------------------------- */
+.pa-section { display: grid; gap: 12px; min-width: 0; }
+.pa-alert {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px 16px;
   flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: var(--radius-card);
+  background: #FBE4E6;
+  border: 1px solid #F0C4C9;
+  color: #7E1420;
 }
-.pa-board-title-block { min-width: 0; }
-.pa-board-title-row h2 { margin: 0; }
-.pa-board-title-block .sub { margin-top: 4px; }
+.pa-alert-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pa-alert-icon {
+  width: 34px; height: 34px; flex: 0 0 34px;
+  border-radius: 999px;
+  background: #C81E2D;
+  color: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 900;
+}
+.pa-alert-copy { min-width: 0; display: flex; align-items: baseline; gap: 6px 10px; flex-wrap: wrap; }
+.pa-alert-title { font-size: 14px; font-weight: 800; }
+.pa-alert-count { font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.pa-alert-sub { font-size: 12px; color: #93313C; font-weight: 500; }
+.pa-alert-btn {
+  background: #C81E2D; border: 1px solid #C81E2D; color: #fff;
+  border-radius: 8px; min-height: 32px; padding: 0 12px;
+  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.pa-alert-btn:hover { background: #9F1A24; border-color: #9F1A24; }
+
+.pa-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.pa-stat-card {
+  display: flex; flex-direction: column; gap: 10px;
+  min-width: 0; padding: 14px 16px;
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius-card); box-shadow: var(--shadow-card);
+  cursor: pointer; text-align: left; font: inherit;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.pa-stat-card:hover { border-color: #C8CED8; box-shadow: var(--shadow); }
+.pa-stat-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.pa-stat-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pa-stat-label { font-size: 12px; font-weight: 700; color: var(--muted); }
+.pa-stat-dot { width: 8px; height: 8px; border-radius: 999px; flex: 0 0 auto; }
+.pa-stat-card.tone-red .pa-stat-dot { background: #D9343A; }
+.pa-stat-card.tone-amber .pa-stat-dot { background: #E8A317; }
+.pa-stat-card.tone-blue .pa-stat-dot { background: #3E78D8; }
+.pa-stat-card.tone-green .pa-stat-dot { background: #239B56; }
+.pa-stat-count { font-size: 26px; line-height: 1; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pa-stat-card.tone-red .pa-stat-count { color: #9F1A24; }
+.pa-stat-card.tone-amber .pa-stat-count { color: #92400E; }
+.pa-stat-card.tone-blue .pa-stat-count { color: #1D4ED8; }
+.pa-stat-card.tone-green .pa-stat-count { color: #166534; }
+.pa-stat-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; font-size: 11px; }
+.pa-stat-metric { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pa-stat-metric span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pa-stat-metric b { font-size: 12px; color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pa-stat-metric.is-short b { color: #9F1A24; }
+.pa-supply-track { height: 7px; border-radius: 999px; background: #EDF0F4; overflow: hidden; display: flex; }
+.pa-supply-seg { height: 100%; display: block; }
+.pa-supply-seg.seg-avail { background: #239B56; }
+.pa-supply-seg.seg-incoming { background: #4C8DF6; }
+.pa-supply-seg.seg-short { background: #D9343A; }
+.pa-stat-coverage { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); }
+.pa-stat-coverage b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.pa-legend { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+.pa-legend-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.pa-legend-dot { width: 7px; height: 7px; border-radius: 2px; }
+.pa-legend-dot.seg-avail { background: #239B56; }
+.pa-legend-dot.seg-incoming { background: #4C8DF6; }
+.pa-legend-dot.seg-short { background: #D9343A; }
+
+.pa-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pa-panel {
+  display: flex; flex-direction: column; min-width: 0;
+  border-radius: var(--radius-card); border: 1px solid var(--line);
+  box-shadow: var(--shadow-card); overflow: hidden;
+}
+.pa-panel.pa-order-today { background: #FFF8F8; border-color: #F2D7DA; }
+.pa-panel.pa-on-way { background: #F4F8FF; border-color: #D8E5FA; }
+.pa-panel-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 12px 16px; border-bottom: 1px solid rgba(0,0,0,0.05);
+}
+.pa-panel-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pa-panel-title h3 { margin: 0; font-size: 14px; font-weight: 800; }
+.pa-panel.pa-order-today h3 { color: #9F1A24; }
+.pa-panel.pa-on-way h3 { color: #1D4ED8; }
+.pa-panel-count { font-size: 11px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
 .pa-link-btn {
   background: none; border: 0; padding: 0; color: var(--brand);
-  font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none; white-space: nowrap;
+  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none; white-space: nowrap;
 }
 .pa-link-btn:hover { text-decoration: underline; }
-.pa-link-btn:focus-visible, .pa-action-btn:focus-visible, .pa-pill:focus-visible, .pa-pill-clear:focus-visible {
+.pa-panel.pa-on-way .pa-link-btn { color: #1D4ED8; }
+.pa-link-btn:focus-visible, .pa-alert-btn:focus-visible, .pa-stat-card:focus-visible, .pa-action-btn:focus-visible {
   outline: 2px solid var(--brand); outline-offset: 2px;
 }
-
-.pa-filter-row {
-  display: flex;
-  align-items: center;
-  gap: 10px 12px;
-  margin-top: 14px;
-  flex-wrap: wrap;
+.pa-action-urgent { border-color: #E7C8CB; color: #9F1A24; background: #FFF8F8; }
+.pa-action-urgent:hover { background: #FBECEC; border-color: #DFA8AE; }
+.pa-panel-list { list-style: none; margin: 0; padding: 0; }
+.pa-panel-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 16px; border-bottom: 1px solid rgba(0,0,0,0.05); min-width: 0;
 }
-.pa-filter-label {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-.pa-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.pa-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: #FAFAFB;
-  color: var(--text);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
-}
-.pa-pill:hover { background: #F5F6F8; border-color: #CFD5DE; }
-.pa-pill-dot { width: 8px; height: 8px; border-radius: 999px; background: #9CA3AF; flex: 0 0 auto; }
-.pa-pill.tone-red .pa-pill-dot { background: #D9343A; }
-.pa-pill.tone-amber .pa-pill-dot { background: #E8A317; }
-.pa-pill.tone-blue .pa-pill-dot { background: #3E78D8; }
-.pa-pill-label { font-weight: 600; color: var(--text); }
-.pa-pill-count { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
-.pa-pill.tone-red .pa-pill-count { color: #9F1A24; }
-.pa-pill.tone-amber .pa-pill-count { color: #92400E; }
-.pa-pill.tone-blue .pa-pill-count { color: #1D4ED8; }
-.pa-pill.is-active { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.02); }
-.pa-pill.tone-red.is-active { background: #FBECEC; border-color: #EBBFC4; }
-.pa-pill.tone-amber.is-active { background: #FFF6DB; border-color: #F0DEA0; }
-.pa-pill.tone-blue.is-active { background: #EEF4FF; border-color: #C9D9F7; }
-.pa-pill-clear {
-  background: none; border: 0; padding: 4px 2px; color: var(--muted);
-  font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: underline;
-}
-
-.pa-list { list-style: none; margin: 0; padding: 0; }
-.pa-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px 16px;
-  align-items: center;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--line);
-}
-.pa-row:last-child { border-bottom: 0; }
-.pa-row:hover { background: var(--brand-tint); }
-.pa-row-main { min-width: 0; display: grid; gap: 5px; }
-.pa-row-top { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+.pa-panel-item:last-child { border-bottom: 0; }
+.pa-panel-item-main { min-width: 0; display: grid; gap: 3px; }
+.pa-panel-item-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .pa-id-text {
   color: var(--brand); font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 11px; font-weight: 700; white-space: nowrap; flex: 0 0 auto;
 }
-.pa-name {
-  font-size: 13px; color: var(--ink); font-weight: 600;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 520px;
-}
-.pa-stock-pill {
-  display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px;
-  font-size: 10px; font-weight: 700; white-space: nowrap; border: 1px solid transparent;
-}
-.pa-stock-pill.tone-red { background: #FBECEC; color: #9F1A24; border-color: #F1D2D5; }
-.pa-stock-pill.tone-amber { background: #FFF6DB; color: #92400E; border-color: #F5E2A8; }
-.pa-stock-pill.tone-blue { background: #EEF4FF; color: #1D4ED8; border-color: #D7E5FF; }
-.pa-row-facts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--muted); line-height: 1.4; }
-.pa-fact { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
-.pa-fact .k { color: var(--muted); font-weight: 500; }
-.pa-fact b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
-.pa-fact.is-short b { color: #9F1A24; }
-.pa-fact.is-late b { color: #9F1A24; }
+.pa-name { font-size: 13px; color: var(--ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pa-panel-item-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.pa-panel-item-meta b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pa-panel-item-meta .is-short { color: #9F1A24; }
+.pa-panel-item-meta .is-late { color: #9F1A24; font-weight: 700; }
 .pa-fact-sep { color: #C5CAD3; }
-.pa-row-action { display: flex; align-items: center; justify-content: flex-end; }
-.pa-action-btn { white-space: nowrap; min-height: 32px; padding: 0 12px; }
-.pa-action-urgent { border-color: #E7C8CB; color: #9F1A24; background: #FFF8F8; }
-.pa-action-urgent:hover { background: #FBECEC; border-color: #DFA8AE; }
-.pa-empty { padding: 20px 18px; color: var(--muted); font-size: 13px; }
+.pa-late-tag {
+  display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px;
+  background: #FBECEC; color: #9F1A24; font-size: 10px; font-weight: 700; vertical-align: middle;
+}
+.pa-action-btn { white-space: nowrap; min-height: 30px; padding: 0 10px; font-size: 12px; }
+.pa-panel-empty { padding: 16px; font-size: 12px; color: var(--muted); }
 
-.shortage-qty { color: #9F1A24; font-weight: 700; font-variant-numeric: tabular-nums; }
-.covered-qty { color: var(--muted); font-variant-numeric: tabular-nums; }
-
-@media (max-width: 700px) {
-  .pa-board-head { padding: 14px; }
-  .pa-row { grid-template-columns: 1fr; align-items: start; padding: 10px 14px; }
-  .pa-row-action { justify-content: stretch; }
-  .pa-action-btn { width: 100%; }
+@media (max-width: 1100px) {
+  .pa-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .pa-panels { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .pa-stats-grid { grid-template-columns: 1fr; }
+  .pa-alert { padding: 12px 14px; }
 }
 
+.link-btn {
   background: none;
   border: 0;
   padding: 0;
@@ -5545,7 +5564,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
     productQuery: '',
     productCategory: 'all',
-    productActionFilter: 'all',
+    productOrderRequiredOnly: false,
     productPage: 1,
     productPageSize: 25,
     productReturnScroll: null,
@@ -6566,144 +6585,176 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
   }
 
   function productActionBoardData() {
-    const items = PRODUCTS
-      .filter((product) => product.status !== 'In Stock')
-      .map((product) => {
-        const required = Math.max(0, Number(product.requiredQty) || 0);
-        const available = Math.max(0, Number(product.availableStock) || 0);
-        const planned = Math.max(0, Number(product.plannedQty) || 0);
-        const inTransit = Math.max(0, Number(product.inTransitQty) || 0);
-        const incoming = planned + inTransit;
-        const shortage = Math.max(0, required - available);
-        const remainingShortage = Math.max(0, required - available - incoming);
-        const eta = inTransit > 0 ? (product.inTransitEta || '') : (planned > 0 ? (product.plannedEta || '') : '');
-        const lateDays = (inTransit > 0 && product.inTransitEta && product.inTransitEta < AS_OF)
-          ? diffDays(product.inTransitEta, AS_OF)
-          : 0;
-        const delayed = lateDays > 0;
-        const hasIncoming = incoming > 0;
-
-        let actionType = 'trackSupply';
-        let actionLabel = 'Track Supply';
-        if (!hasIncoming && shortage > 0) {
-          actionType = 'orderNow';
-          actionLabel = 'Order Now';
-        } else if (hasIncoming && remainingShortage > 0) {
-          actionType = 'reviewSupply';
-          actionLabel = 'Review Supply';
-        } else {
-          actionType = 'trackSupply';
-          actionLabel = 'Track Supply';
-        }
-
-        let priority = 4;
-        if (actionType === 'orderNow') priority = 1;
-        else if (actionType === 'reviewSupply') priority = 2;
-        else if (delayed) priority = 3;
-        else priority = 4;
-
-        return {
-          product, required, available, planned, inTransit, incoming, shortage, remainingShortage,
-          eta, lateDays, delayed, hasIncoming,
-          actionType, actionLabel, priority,
-        };
-      })
-      .sort((a, b) => {
-        if (a.priority !== b.priority) return a.priority - b.priority;
-        if (b.remainingShortage !== a.remainingShortage) return b.remainingShortage - a.remainingShortage;
-        const statusOrder = { 'Out of Stock': 0, 'Backorder': 1, 'Low Stock': 2, 'In Stock': 3 };
-        const sa = statusOrder[a.product.status] ?? 9;
-        const sb = statusOrder[b.product.status] ?? 9;
-        if (sa !== sb) return sa - sb;
-        if (b.shortage !== a.shortage) return b.shortage - a.shortage;
-        const etaA = a.eta || '9999-99-99';
-        const etaB = b.eta || '9999-99-99';
-        return etaA.localeCompare(etaB) || a.product.code.localeCompare(b.product.code);
-      });
-
-    return { items };
+    return PRODUCTS.map((product) => {
+      const required = Math.max(0, Number(product.requiredQty) || 0);
+      const available = Math.max(0, Number(product.availableStock) || 0);
+      const planned = Math.max(0, Number(product.plannedQty) || 0);
+      const inTransit = Math.max(0, Number(product.inTransitQty) || 0);
+      const incoming = planned + inTransit;
+      const shortage = Math.max(0, required - available);
+      const remainingShortage = Math.max(0, required - available - incoming);
+      const eta = inTransit > 0 ? (product.inTransitEta || '') : (planned > 0 ? (product.plannedEta || '') : '');
+      const lateDays = (inTransit > 0 && product.inTransitEta && product.inTransitEta < AS_OF)
+        ? diffDays(product.inTransitEta, AS_OF)
+        : 0;
+      const delayed = lateDays > 0;
+      const hasIncoming = incoming > 0;
+      const status = product.status;
+      const statusOrder = { 'Out of Stock': 0, 'Low Stock': 1, 'Backorder': 2, 'In Stock': 3 };
+      const base = required > 0 ? required : Math.max(1, available + incoming);
+      const availPct = base > 0 ? Math.min(100, Math.round((available / base) * 100)) : 0;
+      const incomingPct = base > 0 ? Math.min(100 - availPct, Math.round((incoming / base) * 100)) : 0;
+      const shortPct = Math.max(0, 100 - availPct - incomingPct);
+      return {
+        product, status, required, available, planned, inTransit, incoming, shortage, remainingShortage,
+        eta, lateDays, delayed, hasIncoming, availPct, incomingPct, shortPct,
+        statusRank: statusOrder[status] ?? 9,
+      };
+    });
   }
 
   function renderProductsAttention() {
-    const counts = productCounts();
-    const board = productActionBoardData();
-    const activeFilter = ['Out of Stock', 'Low Stock', 'Backorder'].includes(state.productActionFilter)
-      ? state.productActionFilter
-      : '';
-    const filtered = activeFilter ? board.items.filter((item) => item.product.status === activeFilter) : board.items;
-    const visible = filtered.slice(0, 6);
-    const summaryPills = [
-      { key: 'Out of Stock', label: 'Out of Stock', count: counts['Out of Stock'] || 0, tone: 'red' },
-      { key: 'Low Stock', label: 'Low Stock', count: counts['Low Stock'] || 0, tone: 'amber' },
-      { key: 'Backorder', label: 'Backorder', count: counts['Backorder'] || 0, tone: 'blue' },
-    ];
+    const all = productActionBoardData();
+    const statusTones = { 'Out of Stock': 'red', 'Low Stock': 'amber', 'Backorder': 'blue', 'In Stock': 'green' };
+    const groupByStatus = {};
+    ['Out of Stock', 'Low Stock', 'Backorder', 'In Stock'].forEach((status) => {
+      groupByStatus[status] = all.filter((item) => item.status === status);
+    });
+
+    const sum = (items, key) => items.reduce((total, item) => total + (Number(item[key]) || 0), 0);
+    const cardData = ['Out of Stock', 'Low Stock', 'Backorder', 'In Stock'].map((status) => {
+      const group = groupByStatus[status];
+      const required = sum(group, 'required');
+      const available = sum(group, 'available');
+      const incoming = sum(group, 'incoming');
+      const shortage = sum(group, 'shortage');
+      const remainingShortage = sum(group, 'remainingShortage');
+      const base = required > 0 ? required : Math.max(1, available + incoming);
+      const availPct = base > 0 ? Math.min(100, Math.round((available / base) * 100)) : 0;
+      const incomingPct = base > 0 ? Math.min(100 - availPct, Math.round((incoming / base) * 100)) : 0;
+      const shortPct = Math.max(0, 100 - availPct - incomingPct);
+      return {
+        status, tone: statusTones[status], count: group.length, required, available, incoming,
+        shortage, remainingShortage, availPct, incomingPct, shortPct,
+        coveredPct: base > 0 ? Math.min(100, Math.round(((available + incoming) / base) * 100)) : 100,
+      };
+    });
+
+    const orderToday = all
+      .filter((item) => item.hasIncoming === false && item.shortage > 0)
+      .sort((a, b) => b.remainingShortage - a.remainingShortage || a.statusRank - b.statusRank || a.product.code.localeCompare(b.product.code));
+    const orderShortage = sum(orderToday, 'remainingShortage');
+
+    const onTheWay = all
+      .filter((item) => item.hasIncoming)
+      .sort((a, b) => {
+        if (Number(b.delayed) !== Number(a.delayed)) return Number(b.delayed) - Number(a.delayed);
+        if (b.lateDays !== a.lateDays) return b.lateDays - a.lateDays;
+        const etaA = a.eta || '9999-99-99';
+        const etaB = b.eta || '9999-99-99';
+        return etaA.localeCompare(etaB) || b.incoming - a.incoming || a.product.code.localeCompare(b.product.code);
+      });
+    const delayedCount = onTheWay.filter((item) => item.delayed).length;
 
     return `
-      <section class="card pa-board" role="region" aria-label="Products Requiring Attention">
-        <div class="pa-board-head">
-          <div class="pa-board-title-row">
-            <div class="pa-board-title-block">
-              <h2>Products Requiring Attention</h2>
-              <div class="sub">Top urgent products that need your action.</div>
-            </div>
-            <button type="button" class="pa-link-btn" data-action="view-all-products">View All Products</button>
-          </div>
-          <div class="pa-filter-row" aria-label="Stock status filters">
-            <span class="pa-filter-label">Stock Overview</span>
-            <div class="pa-pills">
-              ${summaryPills.map((pill) => {
-                const active = activeFilter === pill.key;
-                return `
-                  <button
-                    type="button"
-                    class="pa-pill tone-${pill.tone}${active ? ' is-active' : ''}"
-                    data-action="product-attention-filter:${attr(pill.key)}"
-                    aria-pressed="${active}"
-                    title="Show ${attr(pill.label.toLowerCase())} products">
-                    <span class="pa-pill-dot" aria-hidden="true"></span>
-                    <span class="pa-pill-label">${esc(pill.label)}</span>
-                    <span class="pa-pill-count">${formatNumber(pill.count)}</span>
-                  </button>`;
-              }).join('')}
-              ${activeFilter ? `<button type="button" class="pa-pill-clear" data-action="product-attention-filter:${attr(activeFilter)}">Clear</button>` : ''}
+      <section class="pa-section" aria-label="Products section">
+        <div class="pa-alert" role="alert">
+          <div class="pa-alert-main">
+            <span class="pa-alert-icon" aria-hidden="true">!</span>
+            <div class="pa-alert-copy">
+              <span class="pa-alert-title"><span class="pa-alert-count">${formatNumber(orderToday.length)}</span> product${orderToday.length === 1 ? '' : 's'} need ordering today</span>
+              <span class="pa-alert-sub">Total shortage ${formatNumber(orderShortage)} &middot; No incoming supply</span>
             </div>
           </div>
+          <button type="button" class="pa-alert-btn" data-action="product-order-today">See All</button>
         </div>
 
-        ${visible.length ? `
-          <ul class="pa-list">
-            ${visible.map((item) => {
-              const { product } = item;
-              const action = item.actionType === 'orderNow'
-                ? `product-order-now:${attr(product.code)}`
-                : (item.actionType === 'reviewSupply' ? `product-plan-it:${attr(product.code)}` : `product-track:${attr(product.code)}`);
-              const statusTone = product.status === 'Out of Stock' ? 'red' : (product.status === 'Backorder' ? 'blue' : 'amber');
-              const etaText = item.eta ? formatDate(item.eta) : '';
-              return `
-                <li class="pa-row">
-                  <div class="pa-row-main">
-                    <div class="pa-row-top">
-                      <span class="pa-id-text">${esc(product.code)}</span>
-                      <span class="pa-name" title="${attr(product.name || product.code)}">${esc(product.name || product.code)}</span>
-                      <span class="pa-stock-pill tone-${statusTone}">${esc(product.status)}</span>
+        <div class="pa-stats-grid" aria-label="Stock status overview">
+          ${cardData.map((card) => `
+            <button type="button" class="pa-stat-card tone-${card.tone}" data-action="product-status-card:${attr(card.status)}" title="View ${attr(card.status.toLowerCase())} products">
+              <div class="pa-stat-top">
+                <span class="pa-stat-label">${esc(card.status)}</span>
+                <span class="pa-stat-dot" aria-hidden="true"></span>
+              </div>
+              <div class="pa-stat-count">${formatNumber(card.count)}</div>
+              <div class="pa-stat-metrics">
+                <div class="pa-stat-metric${card.shortage > 0 ? ' is-short' : ''}">
+                  <span>${card.status === 'In Stock' ? 'Shortage' : 'Total Shortage'}</span>
+                  <b>${formatNumber(card.shortage)}</b>
+                </div>
+                <div class="pa-stat-metric"><span>Available</span><b>${formatNumber(card.available)}</b></div>
+                <div class="pa-stat-metric"><span>Incoming</span><b>${formatNumber(card.incoming)}</b></div>
+                <div class="pa-stat-metric${card.remainingShortage > 0 ? ' is-short' : ''}">
+                  <span>Still Short</span><b>${formatNumber(card.remainingShortage)}</b>
+                </div>
+              </div>
+              <div class="pa-supply-track" aria-hidden="true">
+                <span class="pa-supply-seg seg-avail" style="width:${card.availPct}%"></span>
+                <span class="pa-supply-seg seg-incoming" style="width:${card.incomingPct}%"></span>
+                <span class="pa-supply-seg seg-short" style="width:${card.shortPct}%"></span>
+              </div>
+              <div class="pa-stat-coverage"><span>Supply coverage</span><b>${formatNumber(card.coveredPct)}%</b></div>
+            </button>`).join('')}
+        </div>
+
+        <div class="pa-legend" aria-label="Supply coverage legend">
+          <span class="pa-legend-item"><span class="pa-legend-dot seg-avail" aria-hidden="true"></span>Available</span>
+          <span class="pa-legend-item"><span class="pa-legend-dot seg-incoming" aria-hidden="true"></span>Incoming</span>
+          <span class="pa-legend-item"><span class="pa-legend-dot seg-short" aria-hidden="true"></span>Remaining shortage</span>
+        </div>
+
+        <div class="pa-panels">
+          <div class="pa-panel pa-order-today" role="region" aria-label="Order Today">
+            <div class="pa-panel-head">
+              <div class="pa-panel-title">
+                <h3>Order Today</h3>
+                <span class="pa-panel-count">${formatNumber(orderToday.length)} product${orderToday.length === 1 ? '' : 's'}</span>
+              </div>
+              <button type="button" class="pa-link-btn" data-action="product-order-today">View All Products</button>
+            </div>
+            ${orderToday.length ? `
+              <ul class="pa-panel-list">
+                ${orderToday.slice(0, 3).map((item) => `
+                  <li class="pa-panel-item">
+                    <div class="pa-panel-item-main">
+                      <div class="pa-panel-item-top">
+                        <span class="pa-id-text">${esc(item.product.code)}</span>
+                        <span class="pa-name" title="${attr(item.product.name || item.product.code)}">${esc(item.product.name || item.product.code)}</span>
+                      </div>
+                      <div class="pa-panel-item-meta">Shortage <b class="is-short">${formatNumber(item.remainingShortage)}</b></div>
                     </div>
-                    <div class="pa-row-facts">
-                      <span class="pa-fact"><span class="k">Req</span> <b>${formatNumber(item.required)}</b></span>
-                      <span class="pa-fact-sep" aria-hidden="true">&middot;</span>
-                      <span class="pa-fact"><span class="k">Avail</span> <b>${formatNumber(item.available)}</b></span>
-                      <span class="pa-fact-sep" aria-hidden="true">&middot;</span>
-                      <span class="pa-fact"><span class="k">Incoming</span> <b>${formatNumber(item.incoming)}</b></span>
-                      <span class="pa-fact-sep" aria-hidden="true">&middot;</span>
-                      <span class="pa-fact ${item.remainingShortage > 0 ? 'is-short' : ''}"><span class="k">Short</span> <b>${formatNumber(item.remainingShortage)}</b></span>
-                      ${etaText ? `<span class="pa-fact-sep" aria-hidden="true">&middot;</span><span class="pa-fact ${item.delayed ? 'is-late' : ''}"><span class="k">ETA</span> <b>${esc(etaText)}${item.delayed ? ' (Late)' : ''}</b></span>` : ''}
+                    <button type="button" class="s pa-action-btn pa-action-urgent" data-action="product-order-now:${attr(item.product.code)}">Order Now</button>
+                  </li>`).join('')}
+              </ul>` : '<div class="pa-panel-empty">Nothing to order today.</div>'}
+          </div>
+
+          <div class="pa-panel pa-on-way" role="region" aria-label="On the Way">
+            <div class="pa-panel-head">
+              <div class="pa-panel-title">
+                <h3>On the Way</h3>
+                <span class="pa-panel-count">${formatNumber(delayedCount)} delayed</span>
+              </div>
+              <button type="button" class="pa-link-btn" data-action="ship-on-way">Track All Shipments</button>
+            </div>
+            ${onTheWay.length ? `
+              <ul class="pa-panel-list">
+                ${onTheWay.slice(0, 3).map((item) => `
+                  <li class="pa-panel-item">
+                    <div class="pa-panel-item-main">
+                      <div class="pa-panel-item-top">
+                        <span class="pa-id-text">${esc(item.product.code)}</span>
+                        <span class="pa-name" title="${attr(item.product.name || item.product.code)}">${esc(item.product.name || item.product.code)}</span>
+                      </div>
+                      <div class="pa-panel-item-meta">
+                        Incoming <b>${formatNumber(item.incoming)}</b>
+                        ${item.eta ? `<span class="pa-fact-sep" aria-hidden="true">&middot;</span><span class="${item.delayed ? 'is-late' : ''}">ETA ${esc(formatDate(item.eta))}${item.delayed ? '<span class="pa-late-tag">Late</span>' : ''}</span>` : ''}
+                      </div>
                     </div>
-                  </div>
-                  <div class="pa-row-action">
-                    <button type="button" class="s pa-action-btn ${item.actionType === 'orderNow' ? 'pa-action-urgent' : ''}" data-action="${attr(action)}">${esc(item.actionLabel)}</button>
-                  </div>
-                </li>`;
-            }).join('')}
-          </ul>` : `<div class="pa-empty">${activeFilter ? `No ${esc(activeFilter.toLowerCase())} products need attention right now.` : 'Nothing Here Right Now'}</div>`}
+                    <button type="button" class="s pa-action-btn" data-action="product-track:${attr(item.product.code)}">Track</button>
+                  </li>`).join('')}
+              </ul>` : '<div class="pa-panel-empty">No incoming supply right now.</div>'}
+          </div>
+        </div>
       </section>`;
   }
 
@@ -7039,6 +7090,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           return false;
         }
       }
+      if (state.productOrderRequiredOnly && (productIncomingQty(product) > 0 || productRemainingShortage(product) <= 0)) return false;
       if (state.vendorFilter && !product.vendors.some((v) => v.id === state.vendorFilter)) return false;
       if (state.buyerFilter && !product.purchaseOrders.some((o) => {
         const po = poById.get(o.po);
@@ -7126,6 +7178,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
             ${renderProductCategoryHead(rows, active)}
           </div>
           <div class="row products-category-toolbar">
+            ${state.productOrderRequiredOnly ? '<span class="tag bad">Order Today: shortage, no incoming supply</span>' : ''}
             <input
               type="search"
               id="product-search"
@@ -11769,10 +11822,24 @@ function renderContainersList(view) {
         setView('vendors');
         break;
 
-      case 'product-attention-filter': {
-        const key = args.join(':');
-        state.productActionFilter = state.productActionFilter === key ? '' : key;
-        render();
+      case 'product-order-today': {
+        state.productOrderRequiredOnly = true;
+        state.productCategory = 'all';
+        state.productQuery = '';
+        state.productPage = 1;
+        setView('products');
+        break;
+      }
+
+      case 'product-status-card': {
+        const status = args.join(':');
+        state.productOrderRequiredOnly = false;
+        state.productCategory = status === 'In Stock' ? 'all'
+          : (status === 'Out of Stock' ? 'outOfStock'
+            : (status === 'Low Stock' ? 'lowStock' : 'backorder'));
+        state.productQuery = '';
+        state.productPage = 1;
+        setView('products');
         break;
       }
 
@@ -11819,6 +11886,7 @@ function renderContainersList(view) {
       }
 
       case 'view-all-products':
+        state.productOrderRequiredOnly = false;
         state.productQuery = '';
         state.productCategory = 'all';
         state.productPage = 1;
@@ -11834,6 +11902,7 @@ function renderContainersList(view) {
         break;
 
       case 'clear-product-filters': {
+        state.productOrderRequiredOnly = false;
         state.productQuery = '';
         state.productPage = 1;
         const productSearch = document.getElementById('product-search');
@@ -11843,6 +11912,7 @@ function renderContainersList(view) {
       }
 
       case 'product-category': {
+        state.productOrderRequiredOnly = false;
         state.productCategory = productStockCategory(args[0] || 'all').key;
         state.productPage = 1;
         const scrollY = window.scrollY;
