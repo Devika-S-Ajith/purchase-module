@@ -3860,44 +3860,27 @@ a { color: var(--brand); }
   font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: underline;
 }
 
-.pa-table-wrap { overflow-x: auto; }
-.pa-table-head,
-.pa-row {
-  display: grid;
-  grid-template-columns: minmax(220px, 2.1fr) minmax(110px, 0.9fr) minmax(84px, 0.55fr) minmax(84px, 0.55fr) minmax(84px, 0.55fr) minmax(96px, 0.7fr) minmax(150px, 1fr) minmax(118px, 0.8fr);
-  gap: 12px;
-  align-items: center;
-  min-width: 980px;
-}
-.pa-table-head {
-  padding: 10px 18px;
-  border-bottom: 1px solid var(--line);
-  background: #F8F9FB;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
 .pa-list { list-style: none; margin: 0; padding: 0; }
 .pa-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 16px;
+  align-items: center;
   padding: 12px 18px;
   border-bottom: 1px solid var(--line);
-  font-size: 13px;
-  color: var(--text);
 }
 .pa-row:last-child { border-bottom: 0; }
 .pa-row:hover { background: var(--brand-tint); }
-.pa-col-product { min-width: 0; display: flex; align-items: baseline; gap: 10px; }
+.pa-row-main { min-width: 0; display: grid; gap: 5px; }
+.pa-row-top { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
 .pa-id-text {
   color: var(--brand); font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 11px; font-weight: 700; white-space: nowrap; flex: 0 0 auto;
 }
 .pa-name {
   font-size: 13px; color: var(--ink); font-weight: 600;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 520px;
 }
-.pa-col-status { min-width: 0; }
 .pa-stock-pill {
   display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px;
   font-size: 10px; font-weight: 700; white-space: nowrap; border: 1px solid transparent;
@@ -3905,27 +3888,27 @@ a { color: var(--brand); }
 .pa-stock-pill.tone-red { background: #FBECEC; color: #9F1A24; border-color: #F1D2D5; }
 .pa-stock-pill.tone-amber { background: #FFF6DB; color: #92400E; border-color: #F5E2A8; }
 .pa-stock-pill.tone-blue { background: #EEF4FF; color: #1D4ED8; border-color: #D7E5FF; }
-.pa-col-num { text-align: right; font-variant-numeric: tabular-nums; }
-.pa-num { font-size: 13px; color: var(--ink); font-weight: 500; }
-.pa-shortage { color: #9F1A24; font-weight: 800; }
-.pa-covered { color: var(--muted); }
-.pa-col-eta { min-width: 0; font-size: 12px; color: var(--muted); white-space: nowrap; }
-.pa-eta.muted { color: #9CA3AF; }
-.pa-late { color: #9F1A24; font-weight: 700; }
-.pa-late-tag {
-  display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px;
-  background: #FBECEC; color: #9F1A24; font-size: 10px; font-weight: 700; vertical-align: middle;
-}
-.pa-col-action { display: flex; justify-content: flex-end; }
+.pa-row-facts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.pa-fact { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+.pa-fact .k { color: var(--muted); font-weight: 500; }
+.pa-fact b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pa-fact.is-short b { color: #9F1A24; }
+.pa-fact.is-late b { color: #9F1A24; }
+.pa-fact-sep { color: #C5CAD3; }
+.pa-row-action { display: flex; align-items: center; justify-content: flex-end; }
 .pa-action-btn { white-space: nowrap; min-height: 32px; padding: 0 12px; }
+.pa-action-urgent { border-color: #E7C8CB; color: #9F1A24; background: #FFF8F8; }
+.pa-action-urgent:hover { background: #FBECEC; border-color: #DFA8AE; }
 .pa-empty { padding: 20px 18px; color: var(--muted); font-size: 13px; }
+
 .shortage-qty { color: #9F1A24; font-weight: 700; font-variant-numeric: tabular-nums; }
 .covered-qty { color: var(--muted); font-variant-numeric: tabular-nums; }
 
 @media (max-width: 700px) {
   .pa-board-head { padding: 14px; }
-  .pa-row { padding: 10px 14px; }
-  .pa-table-head { padding: 10px 14px; }
+  .pa-row { grid-template-columns: 1fr; align-items: start; padding: 10px 14px; }
+  .pa-row-action { justify-content: stretch; }
+  .pa-action-btn { width: 100%; }
 }
 
   background: none;
@@ -6661,7 +6644,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           <div class="pa-board-title-row">
             <div class="pa-board-title-block">
               <h2>Products Requiring Attention</h2>
-              <div class="sub">Top urgent products by shortage, stock status, and incoming supply.</div>
+              <div class="sub">Top urgent products that need your action.</div>
             </div>
             <button type="button" class="pa-link-btn" data-action="view-all-products">View All Products</button>
           </div>
@@ -6687,55 +6670,40 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           </div>
         </div>
 
-        <div class="pa-table-wrap">
-          <div class="pa-table-head" aria-hidden="true">
-            <div class="pa-col-product">Product</div>
-            <div class="pa-col-status">Status</div>
-            <div class="pa-col-num">Required</div>
-            <div class="pa-col-num">Available</div>
-            <div class="pa-col-num">Incoming</div>
-            <div class="pa-col-num">Shortage</div>
-            <div class="pa-col-eta">Expected Arrival</div>
-            <div class="pa-col-action">Action</div>
-          </div>
-          ${visible.length ? `
-            <ul class="pa-list">
-              ${visible.map((item) => {
-                const { product } = item;
-                const action = item.actionType === 'orderNow'
-                  ? `product-order-now:${attr(product.code)}`
-                  : (item.actionType === 'reviewSupply' ? `product-plan-it:${attr(product.code)}` : `product-track:${attr(product.code)}`);
-                const shortageTone = item.remainingShortage > 0 ? 'red' : 'ok';
-                const statusTone = product.status === 'Out of Stock' ? 'red' : (product.status === 'Backorder' ? 'blue' : 'amber');
-                return `
-                  <li class="pa-row">
-                    <div class="pa-col-product">
+        ${visible.length ? `
+          <ul class="pa-list">
+            ${visible.map((item) => {
+              const { product } = item;
+              const action = item.actionType === 'orderNow'
+                ? `product-order-now:${attr(product.code)}`
+                : (item.actionType === 'reviewSupply' ? `product-plan-it:${attr(product.code)}` : `product-track:${attr(product.code)}`);
+              const statusTone = product.status === 'Out of Stock' ? 'red' : (product.status === 'Backorder' ? 'blue' : 'amber');
+              const etaText = item.eta ? formatDate(item.eta) : '';
+              return `
+                <li class="pa-row">
+                  <div class="pa-row-main">
+                    <div class="pa-row-top">
                       <span class="pa-id-text">${esc(product.code)}</span>
                       <span class="pa-name" title="${attr(product.name || product.code)}">${esc(product.name || product.code)}</span>
-                    </div>
-                    <div class="pa-col-status">
                       <span class="pa-stock-pill tone-${statusTone}">${esc(product.status)}</span>
                     </div>
-                    <div class="pa-col-num"><span class="pa-num">${formatNumber(item.required)}</span></div>
-                    <div class="pa-col-num"><span class="pa-num">${formatNumber(item.available)}</span></div>
-                    <div class="pa-col-num"><span class="pa-num">${item.incoming > 0 ? formatNumber(item.incoming) : '-'}</span></div>
-                    <div class="pa-col-num">
-                      ${item.remainingShortage > 0
-                        ? `<span class="pa-num pa-shortage">${formatNumber(item.remainingShortage)}</span>`
-                        : `<span class="pa-num pa-covered">0</span>`}
+                    <div class="pa-row-facts">
+                      <span class="pa-fact"><span class="k">Req</span> <b>${formatNumber(item.required)}</b></span>
+                      <span class="pa-fact-sep" aria-hidden="true">&middot;</span>
+                      <span class="pa-fact"><span class="k">Avail</span> <b>${formatNumber(item.available)}</b></span>
+                      <span class="pa-fact-sep" aria-hidden="true">&middot;</span>
+                      <span class="pa-fact"><span class="k">Incoming</span> <b>${formatNumber(item.incoming)}</b></span>
+                      <span class="pa-fact-sep" aria-hidden="true">&middot;</span>
+                      <span class="pa-fact ${item.remainingShortage > 0 ? 'is-short' : ''}"><span class="k">Short</span> <b>${formatNumber(item.remainingShortage)}</b></span>
+                      ${etaText ? `<span class="pa-fact-sep" aria-hidden="true">&middot;</span><span class="pa-fact ${item.delayed ? 'is-late' : ''}"><span class="k">ETA</span> <b>${esc(etaText)}${item.delayed ? ' (Late)' : ''}</b></span>` : ''}
                     </div>
-                    <div class="pa-col-eta">
-                      ${item.eta
-                        ? `<span class="${item.delayed ? 'pa-late' : 'pa-eta'}">${esc(formatDate(item.eta))}${item.delayed ? ' <span class="pa-late-tag">Late</span>' : ''}</span>`
-                        : '<span class="pa-eta muted">-</span>'}
-                    </div>
-                    <div class="pa-col-action">
-                      <button type="button" class="s pa-action-btn" data-action="${attr(action)}">${esc(item.actionLabel)}</button>
-                    </div>
-                  </li>`;
-              }).join('')}
-            </ul>` : `<div class="pa-empty">${activeFilter ? `No ${esc(activeFilter.toLowerCase())} products need attention right now.` : 'Nothing Here Right Now'}</div>`}
-        </div>
+                  </div>
+                  <div class="pa-row-action">
+                    <button type="button" class="s pa-action-btn ${item.actionType === 'orderNow' ? 'pa-action-urgent' : ''}" data-action="${attr(action)}">${esc(item.actionLabel)}</button>
+                  </div>
+                </li>`;
+            }).join('')}
+          </ul>` : `<div class="pa-empty">${activeFilter ? `No ${esc(activeFilter.toLowerCase())} products need attention right now.` : 'Nothing Here Right Now'}</div>`}
       </section>`;
   }
 
