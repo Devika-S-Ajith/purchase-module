@@ -2442,6 +2442,41 @@ button.modal-close:hover, .modal-close:hover {
   justify-content: flex-end;
 }
 
+/* Common pager used by every paginated page */
+.common-pager {
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+.common-pager .pager-buttons {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.common-pager .s {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.pager-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  margin-right: 4px;
+}
+.pager-size select {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
 .detail .compact-table td,
 .detail .compact-table th {
   padding-top: 4px;
@@ -5025,7 +5060,7 @@ img, video, canvas { max-width: 100%; height: auto; }
   .card { padding: 14px; }
   .page-header-actions { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
   .tb-filter-prefix { min-width: 42px; }
-  .order-pager, .containers-pager { flex-wrap: wrap; gap: 8px; }
+  .order-pager, .containers-pager, .common-pager { flex-wrap: wrap; gap: 8px; }
   .pager-buttons { flex-wrap: wrap; }
   .modal-actions { flex-wrap: wrap; }
   .modal-actions .btn, .modal-actions button { flex: 1 1 auto; }
@@ -5585,7 +5620,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     statusFilter: '',
     orderBucketFilter: '',
     orderPage: 1,
-    orderPageSize: 50,
+    orderPageSize: 25,
     includeHeaderOnly: false,
     portFilter: '',
 
@@ -5594,7 +5629,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     containersType: '',
     containersStatus: '',
     containersPage: 1,
-    containersPageSize: 20,
+    containersPageSize: 25,
     expandedContainerGroups: new Set(),
     containersReturnScroll: null,
     lastRenderedDetailId: '',
@@ -5608,6 +5643,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     followUpExpandedCategory: '',
     followUpCategory: 'unplanned',
     followUpPage: 1,
+    followUpPageSize: 25,
     followUpReminderDraft: null,
 
     vendorUpdates: [],
@@ -6968,19 +7004,10 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
   }
 
   function vendorPager(total, start, pageSize, pages) {
-    const first = total ? start + 1 : 0;
-    const last = Math.min(total, start + pageSize);
-    return `
-      <div class="row containers-pager">
-        <span class="sub">Showing ${formatNumber(first)}-${formatNumber(last)} of ${formatNumber(total)} vendors</span>
-        <span class="row" style="gap:6px">
-          <button class="s" data-action="vendor-page:1"${state.vendorPage <= 1 ? ' disabled' : ''}>First</button>
-          <button class="s" data-action="vendor-page:${state.vendorPage - 1}"${state.vendorPage <= 1 ? ' disabled' : ''}>Prev</button>
-          ${paginationButtons(pages, state.vendorPage, 'vendor-page')}
-          <button class="s" data-action="vendor-page:${state.vendorPage + 1}"${state.vendorPage >= pages ? ' disabled' : ''}>Next</button>
-          <button class="s" data-action="vendor-page:${pages}"${state.vendorPage >= pages ? ' disabled' : ''}>Last</button>
-        </span>
-      </div>`;
+    return commonPager({
+      total, page: state.vendorPage, pageSize, pages,
+      action: 'vendor-page', scope: 'vendor', noun: 'vendors',
+    });
   }
 
   function renderVendorResults() {
@@ -7060,11 +7087,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
             value="${attr(state.vendorQuery)}"
             autocomplete="off"
           >
-          <select id="vendor-page-size" aria-label="Vendors per page">
-            <option value="25"${state.vendorPageSize === 25 ? ' selected' : ''}>25 / page</option>
-            <option value="50"${state.vendorPageSize === 50 ? ' selected' : ''}>50 / page</option>
-            <option value="100"${state.vendorPageSize === 100 ? ' selected' : ''}>100 / page</option>
-          </select>
           <button class="s" data-action="clear-vendor-search"${state.vendorQuery ? '' : ' disabled'}>Clear search</button>
           ${state.vendorFilter || state.buyerFilter ? '<button class="s" data-action="vendors-all">Reset filters</button>' : ''}
         </div>
@@ -7201,10 +7223,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
               value="${attr(state.productQuery)}"
               autocomplete="off"
             >
-            <select id="product-page-size" aria-label="Products per page">
-              <option value="25"${state.productPageSize === 25 ? ' selected' : ''}>25 / page</option>
-              <option value="50"${state.productPageSize === 50 ? ' selected' : ''}>50 / page</option>
-            </select>
             <button class="s" data-action="clear-product-filters"${state.productQuery ? '' : ' disabled'}>Clear search</button>
           </div>
           <div class="followup-category-body">
@@ -7232,8 +7250,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     state.productPage = Math.min(Math.max(1, state.productPage), pages);
     const start = (state.productPage - 1) * pageSize;
     const pageRows = rows.slice(start, start + pageSize);
-    const first = rows.length ? start + 1 : 0;
-    const last = Math.min(rows.length, start + pageSize);
 
     host.innerHTML = pageRows.length ? `
       <div class="sc products-table-scroll">
@@ -7269,16 +7285,10 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           </tbody>
         </table>
       </div>
-      <div class="row containers-pager">
-        <span class="sub">Showing ${formatNumber(first)}-${formatNumber(last)} of ${formatNumber(rows.length)} products - Page ${state.productPage} of ${pages}</span>
-        <span class="row pager-buttons">
-          <button class="s" data-action="products-page:1"${state.productPage <= 1 ? ' disabled' : ''}>&laquo; First</button>
-          <button class="s" data-action="products-page:${state.productPage - 1}"${state.productPage <= 1 ? ' disabled' : ''}>&lsaquo; Prev</button>
-          ${paginationButtons(pages, state.productPage, 'products-page')}
-          <button class="s" data-action="products-page:${state.productPage + 1}"${state.productPage >= pages ? ' disabled' : ''}>Next &rsaquo;</button>
-          <button class="s" data-action="products-page:${pages}"${state.productPage >= pages ? ' disabled' : ''}>Last &raquo;</button>
-        </span>
-      </div>` : '<div class="sub" style="padding:16px;">No products match the current filters.</div>';
+      ${commonPager({
+        total: rows.length, page: state.productPage, pageSize, pages,
+        action: 'products-page', scope: 'product', noun: 'products',
+      })}` : '<div class="sub" style="padding:16px;">No products match the current filters.</div>';
   }
 
   function openProductDetail(code) {
@@ -7453,11 +7463,6 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
             style="min-width:280px"
           >
           <select id="order-status">${statusOptions}</select>
-          <select id="order-page-size">
-            <option value="25"${state.orderPageSize === 25 ? ' selected' : ''}>25 / page</option>
-            <option value="50"${state.orderPageSize === 50 ? ' selected' : ''}>50 / page</option>
-            <option value="100"${state.orderPageSize === 100 ? ' selected' : ''}>100 / page</option>
-          </select>
           <label class="check" for="include-header-only">
             <input type="checkbox" id="include-header-only"${state.includeHeaderOnly ? ' checked' : ''}>
             Include header-only PO (${formatNumber(HEALTH.counts.headerOnlyPos)})
@@ -7490,20 +7495,35 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     return html;
   }
 
-  function orderPager(rows, start, pageSize, pages, position = '') {
-    const first = rows.length ? start + 1 : 0;
-    const last = Math.min(rows.length, start + pageSize);
+  const PAGER_PAGE_SIZES = [25, 50, 100];
+
+  function commonPager({ total, page, pageSize, pages, action, scope, noun = 'rows' }) {
+    const first = total ? (page - 1) * pageSize + 1 : 0;
+    const last = Math.min(total, page * pageSize);
+    const sizeOptions = PAGER_PAGE_SIZES
+      .map((size) => `<option value="${size}"${size === pageSize ? ' selected' : ''}>${size} / page</option>`)
+      .join('');
     return `
-      <div class="row order-pager ${attr(position)}">
-        <span class="sub">Showing ${formatNumber(first)}-${formatNumber(last)} of ${formatNumber(rows.length)} PO - Page ${state.orderPage} of ${pages}</span>
+      <div class="row common-pager">
+        <span class="sub">Showing ${formatNumber(first)}-${formatNumber(last)} of ${formatNumber(total)} ${esc(noun)}${pages > 1 ? ` - Page ${page} of ${pages}` : ''}</span>
         <span class="row pager-buttons">
-          <button class="s" data-action="page:1"${state.orderPage <= 1 ? ' disabled' : ''}>&laquo; First</button>
-          <button class="s" data-action="page:${state.orderPage - 1}"${state.orderPage <= 1 ? ' disabled' : ''}>&lsaquo; Prev</button>
-          ${paginationButtons(pages, state.orderPage)}
-          <button class="s" data-action="page:${state.orderPage + 1}"${state.orderPage >= pages ? ' disabled' : ''}>Next &rsaquo;</button>
-          <button class="s" data-action="page:${pages}"${state.orderPage >= pages ? ' disabled' : ''}>Last &raquo;</button>
+          <label class="pager-size">Rows per page
+            <select data-page-size-scope="${attr(scope)}" aria-label="Rows per page">${sizeOptions}</select>
+          </label>
+          <button class="s" data-action="${attr(action)}:1"${page <= 1 ? ' disabled' : ''}>&laquo; First</button>
+          <button class="s" data-action="${attr(action)}:${page - 1}"${page <= 1 ? ' disabled' : ''}>&lsaquo; Prev</button>
+          ${paginationButtons(pages, page, action)}
+          <button class="s" data-action="${attr(action)}:${page + 1}"${page >= pages ? ' disabled' : ''}>Next &rsaquo;</button>
+          <button class="s" data-action="${attr(action)}:${pages}"${page >= pages ? ' disabled' : ''}>Last &raquo;</button>
         </span>
       </div>`;
+  }
+
+  function orderPager(rows, start, pageSize, pages) {
+    return commonPager({
+      total: rows.length, page: state.orderPage, pageSize, pages,
+      action: 'page', scope: 'order', noun: 'PO',
+    });
   }
 
   function updateOrderTable(options = {}) {
@@ -7566,7 +7586,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           </tbody>
         </table>
       </div>
-      ${orderPager(rows, start, pageSize, pages, 'bottom')}` : `
+      ${orderPager(rows, start, pageSize, pages)}` : `
       <div class="sub orders-empty">No PO match the current filters.</div>`;
 
     if (previousScroll && host.querySelector) {
@@ -10100,16 +10120,10 @@ function renderContainersList(view) {
           </tbody>
         </table>
       </div>
-      <div class="row containers-pager">
-        <span class="sub">Showing ${formatNumber(start + 1)}-${formatNumber(Math.min(allRows.length, start + pageSize))} of ${formatNumber(allRows.length)} rows</span>
-        <span class="row" style="gap:6px">
-          <button class="s" data-action="containers-page:1"${state.containersPage <= 1 ? ' disabled' : ''}>First</button>
-          <button class="s" data-action="containers-page:${state.containersPage - 1}"${state.containersPage <= 1 ? ' disabled' : ''}>Prev</button>
-          ${paginationButtons(pages, state.containersPage, 'containers-page')}
-          <button class="s" data-action="containers-page:${state.containersPage + 1}"${state.containersPage >= pages ? ' disabled' : ''}>Next</button>
-          <button class="s" data-action="containers-page:${pages}"${state.containersPage >= pages ? ' disabled' : ''}>Last</button>
-        </span>
-      </div>`;
+      ${commonPager({
+        total: allRows.length, page: state.containersPage, pageSize, pages,
+        action: 'containers-page', scope: 'containers', noun: 'rows',
+      })}`;
   }
 
   function renderContainerExpandButtons(view) {
@@ -10916,7 +10930,7 @@ function renderContainersList(view) {
     const activeKey = categories.some((category) => category.key === state.followUpCategory) ? state.followUpCategory : 'unplanned';
     state.followUpCategory = activeKey;
     const active = categories.find((category) => category.key === activeKey) || categories[0];
-    const pageSize = 25;
+    const pageSize = state.followUpPageSize;
     const totalPages = Math.max(1, Math.ceil(active.rows.length / pageSize));
     if (state.followUpPage > totalPages) state.followUpPage = totalPages;
     if (state.followUpPage < 1) state.followUpPage = 1;
@@ -10937,17 +10951,10 @@ function renderContainersList(view) {
           </button>`).join('')}
       </div>`;
 
-    const pagination = active.rows.length ? `
-      <div class="row containers-pager">
-        <span class="sub">Showing ${formatNumber(start + 1)}-${formatNumber(Math.min(start + pageSize, active.rows.length))} of ${formatNumber(active.rows.length)}</span>
-        <span class="row" style="gap:6px">
-          <button class="s" data-action="followup-page:1" ${state.followUpPage <= 1 ? 'disabled' : ''}>First</button>
-          <button class="s" data-action="followup-page:${state.followUpPage - 1}" ${state.followUpPage <= 1 ? 'disabled' : ''}>Prev</button>
-          ${paginationButtons(totalPages, state.followUpPage, 'followup-page')}
-          <button class="s" data-action="followup-page:${state.followUpPage + 1}" ${state.followUpPage >= totalPages ? 'disabled' : ''}>Next</button>
-          <button class="s" data-action="followup-page:${totalPages}" ${state.followUpPage >= totalPages ? 'disabled' : ''}>Last</button>
-        </span>
-      </div>` : '';
+    const pagination = active.rows.length ? commonPager({
+      total: active.rows.length, page: state.followUpPage, pageSize, pages: totalPages,
+      action: 'followup-page', scope: 'followup', noun: 'items',
+    }) : '';
 
     const content = active.rows.length
       ? (active.key === 'unmatched'
@@ -12478,6 +12485,34 @@ function renderContainersList(view) {
     if (updateContainerFieldFromEvent(event)) return;
 
     const dataset = event.target.dataset || {};
+    if (dataset.pageSizeScope) {
+      const size = Number(event.target.value) || 25;
+      const scope = dataset.pageSizeScope;
+      if (scope === 'vendor') {
+        state.vendorPageSize = size;
+        state.vendorPage = 1;
+        updateVendorResults();
+      } else if (scope === 'product') {
+        state.productPageSize = size;
+        state.productPage = 1;
+        updateProductTable();
+      } else if (scope === 'order') {
+        state.orderPageSize = size;
+        state.orderPage = 1;
+        updateOrderTable();
+      } else if (scope === 'containers') {
+        state.containersPageSize = size;
+        state.containersPage = 1;
+        updateContainersList();
+      } else if (scope === 'followup') {
+        state.followUpPageSize = size;
+        state.followUpPage = 1;
+        const scrollY = window.scrollY;
+        render();
+        window.scrollTo({ top: scrollY });
+      }
+      return;
+    }
     if (dataset.containerName) {
       const container = state.plannerContainers.find((row) => row.id === dataset.containerName);
       if (container) {
@@ -12540,21 +12575,9 @@ function renderContainersList(view) {
         render();
         break;
 
-      case 'vendor-page-size':
-        state.vendorPageSize = Number(event.target.value) || 25;
-        state.vendorPage = 1;
-        updateVendorResults();
-        break;
-
       case 'order-status':
         state.statusFilter = event.target.value;
         state.orderBucketFilter = '';
-        state.orderPage = 1;
-        updateOrderTable();
-        break;
-
-      case 'order-page-size':
-        state.orderPageSize = Number(event.target.value) || 50;
         state.orderPage = 1;
         updateOrderTable();
         break;
@@ -12575,12 +12598,6 @@ function renderContainersList(view) {
         state.containersType = event.target.value;
         state.containersPage = 1;
         updateContainersList();
-        break;
-
-      case 'product-page-size':
-        state.productPageSize = Number(event.target.value) || 25;
-        state.productPage = 1;
-        updateProductTable();
         break;
 
       default:

@@ -21,3 +21,8 @@
 - No donut/pie charts or full product table on the dashboard; only summary counts and a few priority examples. Existing KPI cards, Quick Access, Top 10 Vendors, and other dashboard/purchasing workflows unchanged.
 - **Products page** keeps the full catalogue with search + pagination and filters: All, Out of Stock, Low Stock, Backorder, Incoming Supply. Table shows stock/supply detail (status, required, available, incoming, remaining shortage, expected arrival); row opens product detail for related PO/vendor/container/shipment access.
 - Mock product data remains additive (`warehouse`, `onHand`, `dailyUse`, `inTransitQty`, `inTransitEta`, `inTransitContainer`, `plannedQty`, `plannedContainer`, `plannedContainerStatus`, `plannedPo`, `plannedEta`). Existing product statuses/counts/fields/routes/filters/storage unchanged.
+
+## Pagination
+
+- All paginated pages (Purchase Orders, Products, Vendors, Containers, Follow-ups) use the same common pager rendered by `commonPager()`: showing range + total, a **Rows per page** selector (`25 / 50 / 100`, default 25) placed next to the numbered buttons, and `First / Prev / 1 2 3 … / Next / Last` controls.
+- Changing rows per page resets that page to 1 and preserves all other filters.
