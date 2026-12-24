@@ -3841,7 +3841,8 @@ a { color: var(--brand); }
 .pa-stat-card.tone-amber .pa-stat-dot { background: #E8A317; }
 .pa-stat-card.tone-blue .pa-stat-dot { background: #3E78D8; }
 .pa-stat-card.tone-green .pa-stat-dot { background: #239B56; }
-.pa-stat-count { font-size: 26px; line-height: 1; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pa-stat-count { display: flex; align-items: baseline; gap: 6px; font-size: 26px; line-height: 1; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pa-stat-unit { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
 .pa-stat-card.tone-red .pa-stat-count { color: #9F1A24; }
 .pa-stat-card.tone-amber .pa-stat-count { color: #92400E; }
 .pa-stat-card.tone-blue .pa-stat-count { color: #1D4ED8; }
@@ -3850,6 +3851,7 @@ a { color: var(--brand); }
 .pa-stat-metric { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pa-stat-metric span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pa-stat-metric b { font-size: 12px; color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pa-stat-metric b .u { font-size: 10px; font-weight: 500; color: var(--muted); margin-left: 2px; }
 .pa-stat-metric.is-short b { color: #9F1A24; }
 .pa-supply-track { height: 7px; border-radius: 999px; background: #EDF0F4; overflow: hidden; display: flex; }
 .pa-supply-seg { height: 100%; display: block; }
@@ -3864,6 +3866,7 @@ a { color: var(--brand); }
 .pa-legend-dot.seg-avail { background: #239B56; }
 .pa-legend-dot.seg-incoming { background: #4C8DF6; }
 .pa-legend-dot.seg-short { background: #D9343A; }
+.pa-legend-note { margin-left: auto; color: var(--muted); white-space: nowrap; }
 
 .pa-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .pa-panel {
@@ -6663,7 +6666,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
             <span class="pa-alert-icon" aria-hidden="true">!</span>
             <div class="pa-alert-copy">
               <span class="pa-alert-title"><span class="pa-alert-count">${formatNumber(orderToday.length)}</span> product${orderToday.length === 1 ? '' : 's'} need ordering today</span>
-              <span class="pa-alert-sub">Total shortage ${formatNumber(orderShortage)} &middot; No incoming supply</span>
+              <span class="pa-alert-sub">Total shortage ${formatNumber(orderShortage)} units &middot; No incoming supply</span>
             </div>
           </div>
           <button type="button" class="pa-alert-btn" data-action="product-order-today">See All</button>
@@ -6676,16 +6679,16 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                 <span class="pa-stat-label">${esc(card.status)}</span>
                 <span class="pa-stat-dot" aria-hidden="true"></span>
               </div>
-              <div class="pa-stat-count">${formatNumber(card.count)}</div>
+              <div class="pa-stat-count">${formatNumber(card.count)}<span class="pa-stat-unit">products</span></div>
               <div class="pa-stat-metrics">
                 <div class="pa-stat-metric${card.shortage > 0 ? ' is-short' : ''}">
                   <span>${card.status === 'In Stock' ? 'Shortage' : 'Total Shortage'}</span>
-                  <b>${formatNumber(card.shortage)}</b>
+                  <b>${formatNumber(card.shortage)}<span class="u">units</span></b>
                 </div>
-                <div class="pa-stat-metric"><span>Available</span><b>${formatNumber(card.available)}</b></div>
-                <div class="pa-stat-metric"><span>Incoming</span><b>${formatNumber(card.incoming)}</b></div>
+                <div class="pa-stat-metric"><span>Available</span><b>${formatNumber(card.available)}<span class="u">units</span></b></div>
+                <div class="pa-stat-metric"><span>Incoming</span><b>${formatNumber(card.incoming)}<span class="u">units</span></b></div>
                 <div class="pa-stat-metric${card.remainingShortage > 0 ? ' is-short' : ''}">
-                  <span>Still Short</span><b>${formatNumber(card.remainingShortage)}</b>
+                  <span>Still Short</span><b>${formatNumber(card.remainingShortage)}<span class="u">units</span></b>
                 </div>
               </div>
               <div class="pa-supply-track" aria-hidden="true">
@@ -6701,6 +6704,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           <span class="pa-legend-item"><span class="pa-legend-dot seg-avail" aria-hidden="true"></span>Available</span>
           <span class="pa-legend-item"><span class="pa-legend-dot seg-incoming" aria-hidden="true"></span>Incoming</span>
           <span class="pa-legend-item"><span class="pa-legend-dot seg-short" aria-hidden="true"></span>Remaining shortage</span>
+          <span class="pa-legend-note">Coverage by units</span>
         </div>
 
         <div class="pa-panels">
@@ -6721,7 +6725,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                         <span class="pa-id-text">${esc(item.product.code)}</span>
                         <span class="pa-name" title="${attr(item.product.name || item.product.code)}">${esc(item.product.name || item.product.code)}</span>
                       </div>
-                      <div class="pa-panel-item-meta">Shortage <b class="is-short">${formatNumber(item.remainingShortage)}</b></div>
+                      <div class="pa-panel-item-meta">Shortage <b class="is-short">${formatNumber(item.remainingShortage)}</b> units</div>
                     </div>
                     <button type="button" class="s pa-action-btn pa-action-urgent" data-action="product-order-now:${attr(item.product.code)}">Order Now</button>
                   </li>`).join('')}
@@ -6746,7 +6750,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
                         <span class="pa-name" title="${attr(item.product.name || item.product.code)}">${esc(item.product.name || item.product.code)}</span>
                       </div>
                       <div class="pa-panel-item-meta">
-                        Incoming <b>${formatNumber(item.incoming)}</b>
+                        Incoming <b>${formatNumber(item.incoming)}</b> units
                         ${item.eta ? `<span class="pa-fact-sep" aria-hidden="true">&middot;</span><span class="${item.delayed ? 'is-late' : ''}">ETA ${esc(formatDate(item.eta))}${item.delayed ? '<span class="pa-late-tag">Late</span>' : ''}</span>` : ''}
                       </div>
                     </div>
