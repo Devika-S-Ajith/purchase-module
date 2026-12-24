@@ -3785,204 +3785,124 @@ a { color: var(--brand); }
 .view-all-link:hover, .link-brand:hover { text-decoration: underline; }
 
 /* Products --------------------------------------------------------------- */
-.products-attention-row {
+.pa-section { display: grid; gap: 14px; min-width: 0; }
+.pa-summary-cards {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 16px;
-  align-items: stretch;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.pa-summary-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 14px 16px;
   min-width: 0;
 }
+.pa-summary-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pa-summary-label { font-size: 12px; font-weight: 700; color: var(--muted); }
+.pa-summary-dot { width: 8px; height: 8px; border-radius: 999px; background: #9CA3AF; flex: 0 0 auto; }
+.pa-summary-card.tone-red .pa-summary-dot { background: #D9343A; }
+.pa-summary-card.tone-amber .pa-summary-dot { background: #E8A317; }
+.pa-summary-card.tone-blue .pa-summary-dot { background: #3E78D8; }
+.pa-summary-count { margin-top: 8px; font-size: 28px; line-height: 1; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pa-summary-card.tone-red .pa-summary-count { color: #9F1A24; }
+.pa-summary-card.tone-amber .pa-summary-count { color: #92400E; }
+.pa-summary-card.tone-blue .pa-summary-count { color: #1D4ED8; }
+.pa-summary-note { margin-top: 6px; font-size: 11px; color: var(--muted); }
 
-.pa-card {
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
+.pa-board { padding: 0; overflow: hidden; }
+.pa-board-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
 }
-.pa-card-head {
+.pa-board-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.pa-board-title-row h2 { margin: 0; }
+.pa-summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-width: 0;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--line);
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 8px;
 }
-.pa-card-head h2 {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pa-card-head h2::before { flex: 0 0 3px; }
-.pa-link {
-  color: var(--brand);
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
+.pa-summary-item {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-}
-.pa-link:hover { text-decoration: underline; }
-.pa-link:focus-visible, .pa-id:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-
-/* Card 1 - Stock Status */
-.pa-stock-body {
-  display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
-  gap: 20px;
-  padding: 14px 16px;
-  align-items: center;
-  flex: 1;
-  min-width: 0;
-}
-.pa-donut {
-  width: 190px;
-  height: 190px;
-  display: block;
-  justify-self: center;
-}
-.pa-donut-total { font-size: 26px; font-weight: 700; fill: var(--ink); font-family: inherit; }
-.pa-donut-label { font-size: 8px; font-weight: 600; fill: var(--muted); font-family: inherit; }
-.pa-right { display: grid; gap: 10px; min-width: 0; }
-.pa-tiles { display: grid; gap: 8px; }
-.pa-tile { display: grid; gap: 5px; min-width: 0; }
-.pa-tile-top, .pa-backorder-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.pa-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; flex: 0 0 8px; }
-.pa-tile.out .pa-dot { background: #D9343A; }
-.pa-tile.low .pa-dot { background: #E8A317; }
-.pa-tile.stock .pa-dot { background: #239B56; }
-.pa-tile-label {
-  flex: 1 1 auto;
+  gap: 6px;
   font-size: 12px;
-  font-weight: 700;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pa-tile-num {
-  font-size: 14px;
-  line-height: 1.1;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-.pa-share {
-  min-width: 38px;
-  text-align: center;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: var(--bg);
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
-.pa-progress {
-  height: 7px;
-  border-radius: 999px;
-  background: #EDF0F4;
-  overflow: hidden;
+.pa-summary-item b { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pa-summary-item.tone-red b { color: #9F1A24; }
+.pa-summary-item.tone-amber b { color: #92400E; }
+.pa-summary-item.tone-blue b { color: #1D4ED8; }
+.pa-link-btn {
+  background: none; border: 0; padding: 0; color: var(--brand);
+  font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none; white-space: nowrap;
 }
-.pa-progress-fill {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  transition: width 350ms ease;
-}
-.pa-tile.out .pa-progress-fill { background: #D9343A; }
-.pa-tile.low .pa-progress-fill { background: #E8A317; }
-.pa-tile.stock .pa-progress-fill { background: #239B56; }
-.pa-backorder { display: grid; gap: 5px; min-width: 0; }
-.pa-backorder-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.pa-backorder .pa-dot { background: #3E78D8; }
-.pa-backorder-label {
-  flex: 1 1 auto;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pa-backorder-count, .pa-backorder-share {
-  font-variant-numeric: tabular-nums;
-}
-.pa-backorder-count { font-size: 14px; font-weight: 700; color: var(--ink); }
-.pa-backorder-share {
-  min-width: 38px;
-  text-align: center;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: var(--bg);
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-}
-.pa-backorder .pa-progress-fill { background: #3E78D8; }
-
-/* Card 2 - Most Urgent Products */
-.pa-urgent-list { flex: 1; display: grid; align-content: start; }
-.pa-urgent-row {
+.pa-link-btn:hover { text-decoration: underline; }
+.pa-link-btn:focus-visible, .pa-action-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.pa-list { list-style: none; margin: 0; padding: 0; }
+.pa-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px 12px;
+  gap: 12px 16px;
   align-items: center;
-  min-height: 52px;
-  padding: 7px 16px;
+  padding: 12px 18px;
   border-bottom: 1px solid var(--line);
-  min-width: 0;
-  cursor: default;
-  transition: background-color 120ms ease;
 }
-.pa-urgent-row:hover { background: #F8F9FB; }
-.pa-urgent-main { min-width: 0; display: grid; gap: 1px; }
-.pa-id {
-  background: none;
-  border: 0;
-  padding: 0;
-  color: var(--brand);
-  font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 11px;
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
+.pa-row:last-child { border-bottom: 0; }
+.pa-row-main { min-width: 0; display: grid; gap: 6px; }
+.pa-row-topline { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+.pa-id-text {
+  color: var(--brand); font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11px; font-weight: 700; white-space: nowrap; flex: 0 0 auto;
 }
-.pa-id:hover { background: transparent; text-decoration: underline; }
-.pa-desc {
-  font-size: 12px;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.pa-name {
+  font-size: 13px; color: var(--ink); font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 120px;
 }
-.pa-urgent-side { display: grid; gap: 3px; justify-items: end; text-align: right; min-width: 0; }
-.pa-urgent-side .tag { font-size: 10px; padding: 1px 6px; white-space: nowrap; }
-.pa-urgent-qty { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.pa-empty { padding: 24px 16px; color: var(--muted); font-size: 13px; }
+.pa-stock-pill {
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+  font-size: 10px; font-weight: 700; white-space: nowrap; border: 1px solid transparent;
+}
+.pa-stock-pill.tone-red { background: #FBECEC; color: #9F1A24; border-color: #F1D2D5; }
+.pa-stock-pill.tone-amber { background: #FFF6DB; color: #92400E; border-color: #F5E2A8; }
+.pa-stock-pill.tone-blue { background: #EEF4FF; color: #1D4ED8; border-color: #D7E5FF; }
+.pa-metrics { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; }
+.pa-metric { display: inline-flex; align-items: baseline; gap: 4px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.pa-metric b { font-size: 12px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pa-metric.is-short b { color: #9F1A24; }
+.pa-metric.is-ok b { color: #166534; }
+.pa-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.pa-supply { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.pa-supply-bar { width: 96px; height: 6px; background: #E9ECEF; border-radius: 999px; overflow: hidden; flex: 0 0 auto; }
+.pa-supply-fill { display: block; height: 100%; background: #5B8FF9; border-radius: 999px; }
+.pa-supply-fill.is-covered { background: #239B56; }
+.pa-supply-text { white-space: nowrap; color: var(--muted); }
+.pa-fact-sep { color: #B3B9C4; }
+.pa-late { color: #9F1A24; font-weight: 700; }
+.pa-row-action { display: flex; align-items: center; justify-content: flex-end; }
+.pa-action-btn { white-space: nowrap; min-height: 32px; padding: 0 12px; }
+.pa-empty { padding: 20px 18px; color: var(--muted); font-size: 13px; }
+.shortage-qty { color: #9F1A24; font-weight: 700; font-variant-numeric: tabular-nums; }
+.covered-qty { color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) {
+  .pa-row { grid-template-columns: 1fr; align-items: start; padding: 10px 14px; }
+  .pa-row-action { justify-content: stretch; }
+  .pa-action-btn { width: 100%; }
+  .pa-board-head { padding: 14px; }
+  .pa-supply-bar { width: 72px; }
+  .pa-summary-cards { grid-template-columns: 1fr; }
+}
 
-@media (max-width: 1199px) and (min-width: 820px) {
-  .pa-stock-body { grid-template-columns: 150px minmax(0, 1fr); gap: 14px; }
-  .pa-donut { width: 150px; height: 150px; }
-}
-@media (max-width: 819px) {
-  .products-attention-row { grid-template-columns: 1fr; }
-  .pa-donut { width: 170px; height: 170px; }
-  .pa-stock-body { grid-template-columns: 1fr; justify-items: center; gap: 14px; }
-  .pa-right { width: 100%; }
-}
-@media (max-width: 560px) {
-  .pa-urgent-row { grid-template-columns: 1fr auto; }
-  .pa-card-head { flex-wrap: wrap; }
-}
 .link-btn {
   background: none;
   border: 0;
@@ -5618,6 +5538,7 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
 
     productQuery: '',
     productCategory: 'all',
+    productActionFilter: 'all',
     productPage: 1,
     productPageSize: 25,
     productReturnScroll: null,
@@ -6363,9 +6284,9 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
   const PRODUCT_STOCK_CATEGORIES = [
     { key: 'all', shortTitle: 'All Products', title: 'All Products', status: '', tone: 'neutral' },
     { key: 'outOfStock', shortTitle: 'Out of Stock', title: 'Out of Stock', status: 'Out of Stock', tone: 'bad' },
-    { key: 'backorder', shortTitle: 'Backorder', title: 'Backorder', status: 'Backorder', tone: 'bad' },
     { key: 'lowStock', shortTitle: 'Low Stock', title: 'Low Stock', status: 'Low Stock', tone: 'wn' },
-    { key: 'inStock', shortTitle: 'In Stock', title: 'In Stock', status: 'In Stock', tone: 'info' },
+    { key: 'backorder', shortTitle: 'Backorder', title: 'Backorder', status: 'Backorder', tone: 'bad' },
+    { key: 'incomingSupply', shortTitle: 'Incoming Supply', title: 'Incoming Supply', status: '', tone: 'info' },
   ];
 
   function productStockCategory(key) {
@@ -6517,161 +6438,251 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
   }
 
   const PRODUCTS = buildProducts();
+  applyProductActionMockData(PRODUCTS);
   const PRODUCT_BY_CODE = new Map(PRODUCTS.map((product) => [product.code, product]));
 
-  function attentionProducts() {
-    return PRODUCTS.filter((product) => product.status !== 'In Stock')
-      .sort((a, b) => a.priority - b.priority || b.shortfall - a.shortfall || a.code.localeCompare(b.code));
+  function applyProductActionMockData(products) {
+    const byStatus = { 'Out of Stock': [], 'Backorder': [], 'Low Stock': [], 'In Stock': [] };
+    products.forEach((product) => {
+      if (byStatus[product.status]) byStatus[product.status].push(product);
+      product.warehouse = 'WC';
+      product.onHand = product.availableStock || 0;
+      product.dailyUse = 0;
+      product.inTransitQty = 0;
+      product.inTransitEta = '';
+      product.inTransitContainer = '';
+      product.inTransitContainerId = '';
+      product.inTransitStatus = '';
+      product.plannedQty = 0;
+      product.plannedContainer = '';
+      product.plannedContainerStatus = '';
+      product.plannedPo = '';
+      product.plannedEta = '';
+      product.supplyNote = '';
+    });
+    Object.keys(byStatus).forEach((status) => byStatus[status].sort((a, b) => a.code.localeCompare(b.code)));
+
+    const pick = (status, index) => byStatus[status][index];
+    const assign = (product, fields) => { if (product) Object.assign(product, fields); };
+    const realKeys = (typeof realContainerGroups === 'function')
+      ? realContainerGroups().map((group) => group.key).filter(Boolean)
+      : [];
+    const realKey = (index) => realKeys[index] || '';
+    const coverReq = (product) => Math.max(0, (Number(product && product.requiredQty) || 0) - (Number(product && product.availableStock) || 0));
+
+    // Order Required (3): shortage, no incoming supply.
+    assign(pick('Out of Stock', 0), { warehouse: 'WC', onHand: 0, dailyUse: 120, plannedPo: 'PO-240041' });
+    assign(pick('Out of Stock', 1), { warehouse: '1825', onHand: 0, dailyUse: 45 });
+    assign(pick('Backorder', 1), { warehouse: '1825', onHand: 0, dailyUse: 18 });
+
+    // Incoming Supply, partial / review shortage (3).
+    assign(pick('Out of Stock', 2), { warehouse: 'WC', onHand: 0, dailyUse: 80, plannedQty: Math.max(1, Math.floor(coverReq(pick('Out of Stock', 2)) * 0.35)), plannedContainer: 'Container 2', plannedContainerStatus: 'Draft', plannedPo: 'PO-240061', plannedEta: '2026-11-20', inTransitStatus: 'Planned / Allocated' });
+    assign(pick('Low Stock', 2), { warehouse: 'WC', onHand: 320, dailyUse: 50, plannedQty: Math.max(1, Math.floor(coverReq(pick('Low Stock', 2)) * 0.5)), plannedContainer: 'Container 4', plannedContainerStatus: 'Booked', plannedPo: 'PO-240052', plannedEta: '2026-11-18', inTransitStatus: 'Booked' });
+    assign(pick('Backorder', 0), { warehouse: 'WC', onHand: 0, dailyUse: 30, inTransitQty: Math.max(1, Math.floor(coverReq(pick('Backorder', 0)) * 0.4)), inTransitEta: '2026-11-09', inTransitContainer: 'Container 7a', inTransitContainerId: realKey(6), inTransitStatus: 'In Transit', plannedPo: 'PO-240083' });
+
+    // Delayed incoming supply (2).
+    assign(pick('Low Stock', 4), { warehouse: 'WC', onHand: 30, dailyUse: 10, inTransitQty: Math.max(1, Math.floor(coverReq(pick('Low Stock', 4)) * 0.6)), inTransitEta: '2026-10-28', inTransitContainer: 'Container 1c', inTransitContainerId: realKey(2), inTransitStatus: 'In Transit', plannedQty: 0, plannedPo: 'PO-240019' });
+    assign(pick('Low Stock', 5), { warehouse: '1825', onHand: 0, dailyUse: 15, inTransitQty: Math.max(1, Math.floor(coverReq(pick('Low Stock', 5)) * 0.7)), inTransitEta: '2026-10-31', inTransitContainer: 'Container 3a', inTransitContainerId: realKey(3), inTransitStatus: 'Shipped', plannedQty: 0, plannedPo: 'PO-240027' });
+
+    // Incoming supply covers requirement / awaiting arrival (4).
+    assign(pick('Out of Stock', 3), { warehouse: 'WC', onHand: 0, dailyUse: 60, inTransitQty: coverReq(pick('Out of Stock', 3)), inTransitEta: '2026-11-15', inTransitContainer: 'Container 1a', inTransitContainerId: realKey(0), inTransitStatus: 'In Transit', plannedQty: 0, plannedPo: 'PO-240033' });
+    assign(pick('Backorder', 3), { warehouse: '1825', onHand: 0, dailyUse: 20, inTransitQty: coverReq(pick('Backorder', 3)), inTransitEta: '2026-11-07', inTransitContainer: 'Container 2b', inTransitContainerId: realKey(1), inTransitStatus: 'Shipped', plannedQty: 0, plannedPo: 'PO-240071' });
+    assign(pick('Low Stock', 6), { warehouse: 'WC', onHand: 50, dailyUse: 25, inTransitQty: coverReq(pick('Low Stock', 6)), inTransitEta: '2026-11-05', inTransitContainer: 'Container 4b', inTransitContainerId: realKey(4), inTransitStatus: 'In Transit', plannedQty: 0, plannedPo: 'PO-240058' });
+    assign(pick('Low Stock', 7), { warehouse: '1825', onHand: 100, dailyUse: 10, inTransitQty: coverReq(pick('Low Stock', 7)), inTransitEta: '2026-11-12', inTransitContainer: 'Container 5a', inTransitContainerId: realKey(5), inTransitStatus: 'Booked', plannedQty: 0, plannedPo: 'PO-240064' });
+
+    // Remaining non-In-Stock (4): incoming supply exists, partial or awaiting arrival.
+    assign(pick('Backorder', 2), { warehouse: '1825', onHand: 0, dailyUse: 22, plannedQty: Math.max(1, Math.floor(coverReq(pick('Backorder', 2)) * 0.45)), plannedContainer: '', plannedContainerStatus: '', plannedPo: 'PO-240079', plannedEta: '', inTransitStatus: 'Planned / Allocated' });
+    assign(pick('Low Stock', 0), { warehouse: 'WC', onHand: 180, dailyUse: 40, plannedQty: coverReq(pick('Low Stock', 0)), plannedContainer: 'Container 6', plannedContainerStatus: 'Draft', plannedPo: 'PO-240045', plannedEta: '2026-11-24', inTransitStatus: 'Planned / Allocated' });
+    assign(pick('Low Stock', 1), { warehouse: '1825', onHand: 240, dailyUse: 35, inTransitQty: Math.max(1, Math.floor(coverReq(pick('Low Stock', 1)) * 0.5)), inTransitEta: '2026-11-16', inTransitContainer: 'Container 8a', inTransitContainerId: realKey(7), inTransitStatus: 'In Transit', plannedQty: 0, plannedPo: 'PO-240051' });
+    assign(pick('Low Stock', 3), { warehouse: '1825', onHand: 150, dailyUse: 25, plannedQty: Math.max(1, Math.floor(coverReq(pick('Low Stock', 3)) * 0.6)), plannedContainer: 'Container 3', plannedContainerStatus: 'Booked', plannedPo: 'PO-240088', plannedEta: '2026-11-25', inTransitStatus: 'Booked' });
+
+    // In Stock (8) keep neutral defaults.
+    byStatus['In Stock'].forEach((product, index) => {
+      assign(product, { warehouse: index % 2 === 0 ? 'WC' : '1825', onHand: product.availableStock || 0, dailyUse: 12 });
+    });
   }
 
-  function productCounts() {
-    const counts = { 'Out of Stock': 0, 'Low Stock': 0, 'Backorder': 0, 'In Stock': 0 };
-    PRODUCTS.forEach((product) => { counts[product.status] += 1; });
-    return counts;
+  function productActionDaysUntilStockout(product) {
+    const dailyUse = Number(product.dailyUse) || 0;
+    const onHand = Math.max(0, Number(product.onHand) || 0);
+    if (dailyUse <= 0) return null;
+    return Math.floor(onHand / dailyUse);
   }
 
-  function filteredProducts(options = {}) {
-    const categoryKey = options.ignoreCategory ? '' : (options.category ?? state.productCategory);
-    const category = categoryKey ? productStockCategory(categoryKey) : null;
-    const query = String(options.query ?? state.productQuery ?? '').trim().toLowerCase();
-    return PRODUCTS.filter((product) => {
-      if (category && category.status && product.status !== category.status) return false;
-      if (state.vendorFilter && !product.vendors.some((v) => v.id === state.vendorFilter)) return false;
-      if (state.buyerFilter && !product.purchaseOrders.some((o) => {
-        const po = poById.get(o.po);
-        return po && po.buyer === state.buyerFilter;
-      })) return false;
-      if (!query) return true;
-      const hay = [
-        product.code, product.name, product.description, product.category,
-        ...product.vendors.map((v) => `${v.id} ${v.name} ${v.code}`),
-        ...product.purchaseOrders.map((po) => po.po),
-        ...product.allocations.map((a) => a.container),
-      ].join(' ').toLowerCase();
-      return hay.includes(query);
-    }).sort((a, b) => a.priority - b.priority || b.shortfall - a.shortfall || a.code.localeCompare(b.code));
+  function productActionArrivalDays(product) {
+    if (!product.inTransitEta) return null;
+    return diffDays(AS_OF, product.inTransitEta);
   }
 
-  /* =========================================================================
-     6. Dashboard
-     ========================================================================= */
-
-  function attentionIcon(name) {
-    const paths = {
-      out: '<path d="M3 7l9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M9 19v-6h6v6"/><path d="M12 12v3"/>',
-      low: '<path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v5"/><path d="M12 17.5h.01"/>',
-      back: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    };
-    return `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">${paths[name] || ''}</svg>`;
+  function productActionGap(product) {
+    const eta = productActionBucket(product) === 'planned' ? product.plannedEta : product.inTransitEta;
+    const arrival = eta ? diffDays(AS_OF, eta) : null;
+    const stockout = productActionDaysUntilStockout(product);
+    if (arrival === null || stockout === null) return null;
+    return arrival - stockout;
   }
 
-  function attentionStatusCounts(items) {
-    return {
-      'Out of Stock': items.filter((product) => product.status === 'Out of Stock').length,
-      'Low Stock': items.filter((product) => product.status === 'Low Stock').length,
-      'Backorder': items.filter((product) => product.status === 'Backorder').length,
-    };
+  function productActionBucket(product) {
+    if (!product || product.status === 'In Stock') return '';
+    const inTransit = (Number(product.inTransitQty) || 0) > 0;
+    const planned = (Number(product.plannedQty) || 0) > 0;
+    if (inTransit) return 'inTransit';
+    if (planned) return 'planned';
+    return 'orderNow';
   }
 
-  function attentionPercents(counts, total) {
-    const keys = ['Out of Stock', 'Low Stock', 'Backorder', 'In Stock'];
-    const shares = keys.map((key) => (total ? Math.round((counts[key] / total) * 100) : 0));
-    const diff = 100 - shares.reduce((sum, value) => sum + value, 0);
-    if (diff !== 0) {
-      const largest = shares.indexOf(Math.max(...shares));
-      shares[largest] += diff;
+  function resolveProductActionContainerId(product) {
+    const direct = String(product.inTransitContainerId || '').trim();
+    if (direct) {
+      if (typeof realContainerGroups === 'function' && realContainerGroups().some((group) => group.key === direct)) return direct;
+      if (Array.isArray(state.plannerContainers) && state.plannerContainers.some((container) => container.id === direct || container.name === direct)) return direct;
     }
-    return Object.fromEntries(keys.map((key, index) => [key, shares[index]]));
+    const name = String(product.inTransitContainer || '').trim();
+    if (!name || typeof realContainerGroups !== 'function') return '';
+    const groups = realContainerGroups();
+    const found = groups.find((group) => group.key === name || group.display === name);
+    return found ? found.key : '';
+  }
+
+  function productSupplyStatus(product) {
+    if ((Number(product.inTransitQty) || 0) > 0) {
+      if (product.inTransitStatus) return product.inTransitStatus;
+      if (product.inTransitEta && product.inTransitEta < AS_OF) return 'In Transit';
+      return 'Shipped';
+    }
+    if ((Number(product.plannedQty) || 0) > 0) {
+      const status = String(product.plannedContainerStatus || '').toLowerCase();
+      if (status === 'booked') return 'Booked';
+      return 'Planned / Allocated';
+    }
+    return '';
+  }
+
+  function productActionBoardData() {
+    const items = PRODUCTS
+      .filter((product) => product.status !== 'In Stock')
+      .map((product) => {
+        const required = Math.max(0, Number(product.requiredQty) || 0);
+        const available = Math.max(0, Number(product.availableStock) || 0);
+        const planned = Math.max(0, Number(product.plannedQty) || 0);
+        const inTransit = Math.max(0, Number(product.inTransitQty) || 0);
+        const incoming = planned + inTransit;
+        const shortage = Math.max(0, required - available);
+        const remainingShortage = Math.max(0, required - available - incoming);
+        const eta = inTransit > 0 ? (product.inTransitEta || '') : (planned > 0 ? (product.plannedEta || '') : '');
+        const lateDays = (inTransit > 0 && product.inTransitEta && product.inTransitEta < AS_OF)
+          ? diffDays(product.inTransitEta, AS_OF)
+          : 0;
+        const delayed = lateDays > 0;
+        const hasIncoming = incoming > 0;
+
+        let actionType = 'trackSupply';
+        let actionLabel = 'Track Supply';
+        if (!hasIncoming && shortage > 0) {
+          actionType = 'orderNow';
+          actionLabel = 'Order Now';
+        } else if (hasIncoming && remainingShortage > 0) {
+          actionType = 'reviewSupply';
+          actionLabel = 'Review Supply';
+        } else {
+          actionType = 'trackSupply';
+          actionLabel = 'Track Supply';
+        }
+
+        let priority = 4;
+        if (actionType === 'orderNow') priority = 1;
+        else if (actionType === 'reviewSupply') priority = 2;
+        else if (delayed) priority = 3;
+        else priority = 4;
+
+        return {
+          product, required, available, planned, inTransit, incoming, shortage, remainingShortage,
+          eta, lateDays, delayed, hasIncoming,
+          actionType, actionLabel, priority,
+        };
+      })
+      .sort((a, b) => {
+        if (a.priority !== b.priority) return a.priority - b.priority;
+        if (b.remainingShortage !== a.remainingShortage) return b.remainingShortage - a.remainingShortage;
+        const statusOrder = { 'Out of Stock': 0, 'Backorder': 1, 'Low Stock': 2, 'In Stock': 3 };
+        const sa = statusOrder[a.product.status] ?? 9;
+        const sb = statusOrder[b.product.status] ?? 9;
+        if (sa !== sb) return sa - sb;
+        if (b.shortage !== a.shortage) return b.shortage - a.shortage;
+        const etaA = a.eta || '9999-99-99';
+        const etaB = b.eta || '9999-99-99';
+        return etaA.localeCompare(etaB) || a.product.code.localeCompare(b.product.code);
+      });
+
+    return { items };
   }
 
   function renderProductsAttention() {
     const counts = productCounts();
-    const totalProducts = PRODUCTS.length;
-    const shares = attentionPercents(counts, totalProducts);
-    const chartItems = [
-      { key: 'Out Of Stock', status: 'Out of Stock', count: counts['Out of Stock'], color: '#D9343A', tile: 'out' },
-      { key: 'Low Stock', status: 'Low Stock', count: counts['Low Stock'], color: '#E8A317', tile: 'low' },
-      { key: 'In Stock', status: 'In Stock', count: counts['In Stock'], color: '#239B56', tile: 'stock' },
+    const board = productActionBoardData();
+    const visible = board.items.slice(0, 6);
+    const summaryCards = [
+      { key: 'outOfStock', label: 'Out of Stock', count: counts['Out of Stock'] || 0, tone: 'red', note: 'Zero available stock' },
+      { key: 'lowStock', label: 'Low Stock', count: counts['Low Stock'] || 0, tone: 'amber', note: 'Below required level' },
+      { key: 'backorder', label: 'Backorder', count: counts['Backorder'] || 0, tone: 'blue', note: 'Supply cannot cover need' },
     ];
-    const r = 42;
-    const circumference = 2 * Math.PI * r;
-    const gap = totalProducts > 1 ? 1.8 : 0;
-    const backorderSegment = { key: 'Backorder', count: counts.Backorder, color: '#3E78D8' };
-    const segmentItems = [...chartItems, backorderSegment];
-    let arcOffset = 0;
-    const arcs = segmentItems.map((item) => {
-      const length = totalProducts ? (item.count / totalProducts) * circumference : 0;
-      const dash = Math.max(0, length - gap);
-      const arc = { ...item, dash: `${dash} ${Math.max(circumference - dash, 0)}`, offset: -arcOffset };
-      arcOffset += length;
-      return arc;
-    });
-
-    const urgent = attentionProducts().slice(0, 4);
-    const ariaLabel = `Stock status breakdown of ${totalProducts} products: ${segmentItems.map((item) => `${item.key} ${item.count}`).join(', ')}`;
 
     return `
-      <section class="products-attention-row" aria-label="Products needing attention">
-        <section class="card pa-card">
-          <div class="pa-card-head">
-            <h2>Stock Status</h2>
-          </div>
-          <div class="pa-stock-body">
-            <svg class="pa-donut" viewBox="0 0 100 100" role="img" aria-label="${attr(ariaLabel)}">
-              <circle cx="50" cy="50" r="${r}" fill="none" stroke="#FFFFFF" stroke-width="8"></circle>
-              ${arcs.map((seg) => `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${seg.color}" stroke-width="8" stroke-dasharray="${seg.dash}" stroke-dashoffset="${seg.offset}" transform="rotate(-90 50 50)"></circle>`).join('')}
-              <text x="50" y="49" text-anchor="middle" class="pa-donut-total">${formatNumber(totalProducts)}</text>
-              <text x="50" y="61" text-anchor="middle" class="pa-donut-label">Total Products</text>
-            </svg>
-            <div class="pa-right">
-              <div class="pa-tiles">
-                ${chartItems.map((item) => `
-                  <div class="pa-tile ${item.tile}">
-                    <div class="pa-tile-top">
-                      <span class="pa-dot" aria-hidden="true"></span>
-                      <span class="pa-tile-label">${esc(item.key)}</span>
-                      <span class="pa-tile-num">${formatNumber(item.count)}</span>
-                      <span class="pa-share">${shares[item.status]}%</span>
-                    </div>
-                    <div class="pa-progress" role="img" aria-label="${esc(item.key)}: ${shares[item.status]}% of total products"><span class="pa-progress-fill" style="width:${shares[item.status]}%"></span></div>
-                  </div>`).join('')}
+      <section class="pa-section" aria-label="Products section">
+        <div class="pa-summary-cards">
+          ${summaryCards.map((card) => `
+            <div class="pa-summary-card tone-${card.tone}">
+              <div class="pa-summary-card-top">
+                <span class="pa-summary-label">${esc(card.label)}</span>
+                <span class="pa-summary-dot" aria-hidden="true"></span>
               </div>
-              <div class="pa-backorder">
-                <div class="pa-backorder-top">
-                  <span class="pa-dot" aria-hidden="true"></span>
-                  <span class="pa-backorder-label">Backorder</span>
-                  <span class="pa-backorder-count">${formatNumber(counts.Backorder)}</span>
-                  <span class="pa-backorder-share">${shares.Backorder}%</span>
-                </div>
-                <div class="pa-progress" role="img" aria-label="Backorder: ${shares.Backorder}% of total products"><span class="pa-progress-fill" style="width:${shares.Backorder}%"></span></div>
+              <div class="pa-summary-count">${formatNumber(card.count)}</div>
+              <div class="pa-summary-note">${esc(card.note)}</div>
+            </div>`).join('')}
+        </div>
+
+        <div class="card pa-board" role="region" aria-label="Products Requiring Attention">
+          <div class="pa-board-head">
+            <div class="pa-board-title-row">
+              <div>
+                <h2>Products Requiring Attention</h2>
+                <div class="sub">Top urgent products by shortage, stock status, and incoming supply.</div>
               </div>
+              <button type="button" class="pa-link-btn" data-action="view-all-products">View All Products</button>
             </div>
           </div>
-        </section>
-
-        <section class="card pa-card">
-          <div class="pa-card-head">
-            <h2>Most Urgent Products</h2>
-            <a class="pa-link" href="#products">View All Products <span aria-hidden="true">&rarr;</span></a>
-          </div>
-          <div class="pa-urgent-list">
-            ${urgent.length ? urgent.map((product) => {
-              const variant = product.status === 'Out of Stock' ? 'bad' : (product.status === 'Backorder' ? 'info' : 'wn');
-              const qtyLabel = product.status === 'Out of Stock' ? 'Required' : 'Short';
-              return `
-                <div class="pa-urgent-row">
-                  <div class="pa-urgent-main">
-                    <button type="button" class="pa-id" data-action="open-product:${attr(product.code)}" title="View product details">${esc(product.code)}</button>
-                    <div class="pa-desc" title="${attr(product.name)}">${esc(product.name)}</div>
-                  </div>
-                  <div class="pa-urgent-side">
-                    <span class="tag ${variant}">${esc(product.status === 'Out of Stock' ? 'Out Of Stock' : product.status)}</span>
-                    <span class="pa-urgent-qty">${qtyLabel}: ${formatNumber(product.status === 'Out of Stock' ? product.requiredQty : product.shortfall)}</span>
-                  </div>
-                </div>`;
-            }).join('') : '<div class="pa-empty">No Products Need Action</div>'}
-          </div>
-        </section>
+          ${visible.length ? `
+            <ul class="pa-list">
+              ${visible.map((item) => {
+                const { product } = item;
+                const action = item.actionType === 'orderNow'
+                  ? `product-order-now:${attr(product.code)}`
+                  : (item.actionType === 'reviewSupply' ? `product-plan-it:${attr(product.code)}` : `product-track:${attr(product.code)}`);
+                const shortageTone = item.remainingShortage > 0 ? 'red' : 'ok';
+                const statusTone = product.status === 'Out of Stock' ? 'red' : (product.status === 'Backorder' ? 'blue' : 'amber');
+                return `
+                  <li class="pa-row">
+                    <div class="pa-row-main">
+                      <div class="pa-row-topline">
+                        <span class="pa-id-text">${esc(product.code)}</span>
+                        <span class="pa-name" title="${attr(product.name || product.code)}">${esc(product.name || product.code)}</span>
+                        <span class="pa-stock-pill tone-${statusTone}">${esc(product.status)}</span>
+                      </div>
+                      <div class="pa-metrics">
+                        <span class="pa-metric"><span class="k">Required</span> <b>${formatNumber(item.required)}</b></span>
+                        <span class="pa-metric"><span class="k">Available</span> <b>${formatNumber(item.available)}</b></span>
+                        <span class="pa-metric"><span class="k">Incoming</span> <b>${formatNumber(item.incoming)}</b></span>
+                        <span class="pa-metric ${shortageTone === 'red' ? 'is-short' : 'is-ok'}"><span class="k">Remaining Shortage</span> <b>${formatNumber(item.remainingShortage)}</b></span>
+                        ${item.eta ? `<span class="pa-metric"><span class="k">Expected Arrival</span> <b class="${item.delayed ? 'pa-late' : ''}">${esc(formatDate(item.eta))}${item.delayed ? ' (Late)' : ''}</b></span>` : ''}
+                      </div>
+                    </div>
+                    <div class="pa-row-action">
+                      <button type="button" class="s pa-action-btn" data-action="${attr(action)}">${esc(item.actionLabel)}</button>
+                    </div>
+                  </li>`;
+              }).join('')}
+            </ul>` : `<div class="pa-empty">Nothing Here Right Now</div>`}
+        </div>
       </section>`;
   }
 
@@ -6978,9 +6989,57 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
      6b. Products page
      ========================================================================= */
 
+  function productCounts() {
+    const counts = { 'Out of Stock': 0, 'Low Stock': 0, 'Backorder': 0, 'In Stock': 0 };
+    PRODUCTS.forEach((product) => { counts[product.status] += 1; });
+    return counts;
+  }
+
+  function productIncomingQty(product) {
+    return Math.max(0, Number(product.inTransitQty) || 0) + Math.max(0, Number(product.plannedQty) || 0);
+  }
+
+  function productRemainingShortage(product) {
+    const required = Math.max(0, Number(product.requiredQty) || 0);
+    const available = Math.max(0, Number(product.availableStock) || 0);
+    const incoming = productIncomingQty(product);
+    return Math.max(0, required - available - incoming);
+  }
+
+  function filteredProducts(options = {}) {
+    const categoryKey = options.ignoreCategory ? '' : (options.category ?? state.productCategory);
+    const category = categoryKey ? productStockCategory(categoryKey) : null;
+    const query = String(options.query ?? state.productQuery ?? '').trim().toLowerCase();
+    return PRODUCTS.filter((product) => {
+      if (category) {
+        if (category.key === 'incomingSupply') {
+          if (productIncomingQty(product) <= 0) return false;
+        } else if (category.status && product.status !== category.status) {
+          return false;
+        }
+      }
+      if (state.vendorFilter && !product.vendors.some((v) => v.id === state.vendorFilter)) return false;
+      if (state.buyerFilter && !product.purchaseOrders.some((o) => {
+        const po = poById.get(o.po);
+        return po && po.buyer === state.buyerFilter;
+      })) return false;
+      if (!query) return true;
+      const hay = [
+        product.code, product.name, product.description, product.category,
+        ...product.vendors.map((v) => `${v.id} ${v.name} ${v.code}`),
+        ...product.purchaseOrders.map((po) => po.po),
+        ...product.allocations.map((a) => a.container),
+      ].join(' ').toLowerCase();
+      return hay.includes(query);
+    }).sort((a, b) => (PRODUCT_STATUS_ORDER[a.status] ?? 9) - (PRODUCT_STATUS_ORDER[b.status] ?? 9) || (b.shortfall || 0) - (a.shortfall || 0) || a.code.localeCompare(b.code));
+  }
+
   function productCategoryCounts(rows) {
-    const counts = { total: rows.length, 'Out of Stock': 0, 'Backorder': 0, 'Low Stock': 0, 'In Stock': 0 };
-    rows.forEach((product) => { counts[product.status] += 1; });
+    const counts = { total: rows.length, 'Out of Stock': 0, 'Backorder': 0, 'Low Stock': 0, 'In Stock': 0, incomingSupply: 0 };
+    rows.forEach((product) => {
+      if (counts[product.status] !== undefined) counts[product.status] += 1;
+      if (productIncomingQty(product) > 0) counts.incomingSupply += 1;
+    });
     return counts;
   }
 
@@ -6988,7 +7047,9 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
     return `
       <div class="followup-tabs" role="tablist" aria-label="Product stock status">
         ${PRODUCT_STOCK_CATEGORIES.map((category) => {
-          const count = category.key === 'all' ? counts.total : (counts[category.status] || 0);
+          const count = category.key === 'all'
+            ? counts.total
+            : (category.key === 'incomingSupply' ? (counts.incomingSupply || 0) : (counts[category.status] || 0));
           const active = category.key === state.productCategory;
           return `
             <button
@@ -7091,23 +7152,31 @@ window.PURCHASING_DATA={"asOf":"2026-11-02","source":{"po":"PurchPO_202611021053
           <thead>
             <tr>
               <th>Product</th>
-              <th class="n">Available Stock</th>
-              <th class="n">Required Qty</th>
               <th>Stock Status</th>
-              <th class="n">Open PO Qty</th>
-              <th>Next ETA</th>
+              <th class="n">Required</th>
+              <th class="n">Available</th>
+              <th class="n">Incoming</th>
+              <th class="n">Remaining Shortage</th>
+              <th>Expected Arrival</th>
             </tr>
           </thead>
           <tbody>
-            ${pageRows.map((product) => `
+            ${pageRows.map((product) => {
+              const incoming = productIncomingQty(product);
+              const shortage = productRemainingShortage(product);
+              const eta = (Number(product.inTransitQty) || 0) > 0 ? (product.inTransitEta || product.nextEta || '')
+                : ((Number(product.plannedQty) || 0) > 0 ? (product.plannedEta || product.nextEta || '') : (product.nextEta || ''));
+              return `
                 <tr class="lk" data-action="open-product:${attr(product.code)}" title="View product details">
                   <td class="prod-info-cell"><span class="prod-code">${esc(product.code)}</span><span class="prod-name">${esc(product.name)}</span></td>
-                  <td class="n"><b>${formatNumber(product.availableStock)}</b></td>
-                  <td class="n">${formatNumber(product.requiredQty)}</td>
                   <td>${productStatusTag(product.status)}</td>
-                  <td class="n">${formatNumber(product.openPoQty)}</td>
-                  <td>${product.nextEta ? formatDate(product.nextEta) : '-'}</td>
-                </tr>`).join('')}
+                  <td class="n">${formatNumber(product.requiredQty)}</td>
+                  <td class="n"><b>${formatNumber(product.availableStock)}</b></td>
+                  <td class="n">${incoming > 0 ? formatNumber(incoming) : '-'}</td>
+                  <td class="n">${shortage > 0 ? `<span class="shortage-qty">${formatNumber(shortage)}</span>` : '<span class="covered-qty">0</span>'}</td>
+                  <td>${eta ? formatDate(eta) : '-'}</td>
+                </tr>`;
+            }).join('')}
           </tbody>
         </table>
       </div>
@@ -11678,6 +11747,48 @@ function renderContainersList(view) {
         syncGlobalFilters();
         setView('vendors');
         break;
+
+      case 'product-order-now': {
+        const code = args.join(':');
+        state.searchQuery = code;
+        state.statusFilter = '';
+        state.orderBucketFilter = '';
+        state.portFilter = '';
+        state.includeHeaderOnly = false;
+        state.orderPage = 1;
+        setView('orders');
+        break;
+      }
+
+      case 'product-plan-it': {
+        const code = args.join(':');
+        state.containersView = 'plan';
+        state.containersPage = 1;
+        state.containersStatus = '';
+        state.containersQuery = '';
+        state.containersType = '';
+        state.plannerLineQuery = code;
+        setView('containers');
+        break;
+      }
+
+      case 'product-track': {
+        const code = args.join(':');
+        const product = PRODUCT_BY_CODE.get(code);
+        const containerId = product ? resolveProductActionContainerId(product) : '';
+        if (containerId) {
+          state.poDetailOpen = '';
+          openContainerDetail(containerId);
+          break;
+        }
+        state.containersView = 'water';
+        state.containersStatus = '';
+        state.containersType = '';
+        state.containersQuery = code;
+        state.containersPage = 1;
+        setView('containers');
+        break;
+      }
 
       case 'view-all-products':
         state.productQuery = '';
